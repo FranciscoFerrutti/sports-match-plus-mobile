@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sportsmatch_plus/screens/register_screen.dart';
 import 'package:sportsmatch_plus/widgets/full_width.dart';
 
 class LoginScreen extends StatelessWidget {
@@ -53,7 +54,13 @@ class _LoginFormState extends State<_LoginForm> {
               ),
               FullWidth(
                 TextButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(
+                        builder: (context) => const RegisterScreen(),
+                      ),
+                    );
+                  },
                   child: const Text('¿Todavía no tenés cuenta?'),
                 ),
               ),
