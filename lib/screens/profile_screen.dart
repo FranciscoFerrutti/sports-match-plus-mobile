@@ -3,7 +3,7 @@ import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/empty_state.dart';
 import 'package:sportsmatch_plus/screens/edit_profile_screen.dart';
 import 'package:sportsmatch_plus/screens/login_screen.dart';
-import 'package:sportsmatch_plus/services/profile_service.dart';
+import 'package:sportsmatch_plus/services/user_service.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
 // Pantalla completa (para navegación directa)
@@ -25,7 +25,7 @@ class ProfileScreenContent extends StatefulWidget {
 }
 
 class _ProfileScreenContentState extends State<ProfileScreenContent> {
-  final ProfileService _profileService = ProfileService();
+  final UserService _userService = UserService();
 
   void _showProfileMenu(BuildContext context) {
     showModalBottomSheet(
@@ -81,6 +81,7 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
           ElevatedButton(
             onPressed: () {
               Navigator.of(context).pop();
+              _userService.logout();
               Navigator.of(context).pushNamedAndRemoveUntil(
                 '/login',
                     (route) => false,
@@ -99,6 +100,8 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
 
   @override
   Widget build(BuildContext context) {
+    final user = _userService.currentUser;
+
     return Scaffold(
       appBar: CustomAppBar(
         title: 'Perfil',
@@ -127,10 +130,32 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
                   CircleAvatar(
                     radius: 40,
                     backgroundColor: Colors.grey[400],
-                    child: Icon(
-                      Icons.person,
-                      size: 40,
-                      color: Colors.grey[600],
+                    child: user.profileImageUrl != null
+                        ? ClipOval(
+                      child: Image.network(
+                        user.profileImageUrl!,
+                        width: 80,
+                        height: 80,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Text(
+                            user.initials,
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.grey[600],
+                            ),
+                          );
+                        },
+                      ),
+                    )
+                        : Text(
+                      user.initials,
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey[600],
+                      ),
                     ),
                   ),
                   const SizedBox(width: 20),
@@ -139,7 +164,7 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _profileService.name,
+                          user.name,
                           style: const TextStyle(
                             color: AppColors.textOnPrimary,
                             fontSize: 24,
@@ -152,15 +177,31 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
                             const Icon(Icons.star, color: AppColors.secondary, size: 20),
                             const SizedBox(width: 4),
                             Text(
-                              _profileService.rating.toStringAsFixed(1),
+                              user.rating.toStringAsFixed(1),
                               style: const TextStyle(color: AppColors.textOnPrimary, fontSize: 16),
                             ),
                           ],
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${_profileService.matchesPlayed} partidos',
+                          '${user.matchesPlayed} partidos',
                           style: const TextStyle(color: Colors.white70, fontSize: 14),
+                        ),
+                        const SizedBox(height: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.secondary.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            user.experienceLevel,
+                            style: const TextStyle(
+                              color: AppColors.secondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -182,11 +223,13 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
             const Divider(thickness: 2, color: AppColors.divider),
             const SizedBox(height: 16),
 
-            _buildDataRow(Icons.location_on, _profileService.country),
+            _buildDataRow(Icons.location_on, user.country),
             const SizedBox(height: 12),
-            _buildDataRow(Icons.phone, _profileService.phone),
+            _buildDataRow(Icons.phone, user.phone),
             const SizedBox(height: 12),
-            _buildDataRow(Icons.calendar_today, _profileService.birthDate),
+            _buildDataRow(Icons.calendar_today, user.birthDate),
+            const SizedBox(height: 12),
+            _buildDataRow(Icons.email, user.email),
 
             const SizedBox(height: 32),
 
@@ -202,14 +245,14 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
             const Divider(thickness: 2, color: AppColors.divider),
             const SizedBox(height: 16),
 
-            _profileService.sports.isEmpty
+            user.sports.isEmpty
                 ? const EmptyState(
               message: 'No elegiste ningún deporte',
             )
                 : Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: _profileService.sports.map((sport) {
+              children: user.sports.map((sport) {
                 return Chip(
                   label: Text(sport),
                   backgroundColor: AppColors.primary.withOpacity(0.1),
@@ -232,14 +275,14 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
             const Divider(thickness: 2, color: AppColors.divider),
             const SizedBox(height: 16),
 
-            _profileService.locations.isEmpty
+            user.locations.isEmpty
                 ? const EmptyState(
               message: 'No elegiste ninguna ubicación',
             )
                 : Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: _profileService.locations.map((location) {
+              children: user.locations.map((location) {
                 return Chip(
                   label: Text(location),
                   backgroundColor: AppColors.primary.withOpacity(0.1),

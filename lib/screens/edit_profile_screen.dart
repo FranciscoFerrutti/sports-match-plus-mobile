@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
-import 'package:sportsmatch_plus/services/profile_service.dart';
+import 'package:sportsmatch_plus/services/user_service.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -11,38 +11,51 @@ class EditProfileScreen extends StatefulWidget {
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
-  final ProfileService _profileService = ProfileService();
+  final UserService _userService = UserService();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
+  late TextEditingController _nameController;
+  late TextEditingController _emailController;
   late TextEditingController _phoneController;
+  late String _selectedCountry;
   late List<String> _selectedSports;
   late List<String> _selectedLocations;
 
   @override
   void initState() {
     super.initState();
-    _phoneController = TextEditingController(text: _profileService.phone);
-    _selectedSports = List.from(_profileService.sports);
-    _selectedLocations = List.from(_profileService.locations);
+    final user = _userService.currentUser;
+
+    _nameController = TextEditingController(text: user.name);
+    _emailController = TextEditingController(text: user.email);
+    _phoneController = TextEditingController(text: user.phone);
+    _selectedCountry = user.country;
+    _selectedSports = List.from(user.sports);
+    _selectedLocations = List.from(user.locations);
   }
 
   @override
   void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
     _phoneController.dispose();
     super.dispose();
   }
 
   void _saveProfile() {
     if (_formKey.currentState!.validate()) {
-      _profileService.updateProfile(
+      _userService.updateUser(
+        name: _nameController.text,
+        email: _emailController.text,
         phone: _phoneController.text,
+        country: _selectedCountry,
         sports: _selectedSports,
         locations: _selectedLocations,
       );
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Perfil actualizado correctamente'),
+        const SnackBar(
+          content: Text('Perfil actualizado correctamente'),
           backgroundColor: AppColors.success,
           behavior: SnackBarBehavior.floating,
         ),
@@ -54,6 +67,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final user = _userService.currentUser;
+
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: const CustomAppBar(
@@ -71,12 +86,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               Center(
                 child: Stack(
                   children: [
-                    Container(
-                      width: 140,
-                      height: 140,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.grey[400],
+                    CircleAvatar(
+                      radius: 70,
+                      backgroundColor: Colors.grey[400],
+                      child: user.profileImageUrl != null
+                          ? ClipOval(
+                        child: Image.network(
+                          user.profileImageUrl!,
+                          width: 140,
+                          height: 140,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Text(
+                              user.initials,
+                              style: TextStyle(
+                                fontSize: 32,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.grey[600],
+                              ),
+                            );
+                          },
+                        ),
+                      )
+                          : Text(
+                        user.initials,
+                        style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey[600],
+                        ),
                       ),
                     ),
                     Positioned(
@@ -101,6 +139,80 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
 
               const SizedBox(height: 48),
+
+              // Name Field
+              const Text(
+                'Nombre completo',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.grey[300]!),
+                ),
+                child: TextFormField(
+                  controller: _nameController,
+                  style: const TextStyle(fontSize: 16),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Por favor ingresa tu nombre';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // Email Field
+              const Text(
+                'Email',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.grey[300]!),
+                ),
+                child: TextFormField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  style: const TextStyle(fontSize: 16),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Por favor ingresa tu email';
+                    }
+                    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                      return 'Por favor ingresa un email válido';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 24),
 
               // Phone Number Section
               const Text(
@@ -200,7 +312,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: ProfileService.availableSports.map((sport) {
+                      children: UserService.availableSports.map((sport) {
                         final isSelected = _selectedSports.contains(sport);
                         return GestureDetector(
                           onTap: () {
@@ -262,7 +374,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     'Seleccione una ubicación',
                     style: TextStyle(fontSize: 16),
                   ),
-                  items: ProfileService.availableLocations
+                  items: UserService.availableLocations
                       .where((location) => !_selectedLocations.contains(location))
                       .map((location) {
                     return DropdownMenuItem<String>(
