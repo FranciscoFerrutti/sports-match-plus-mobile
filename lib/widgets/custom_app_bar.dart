@@ -5,14 +5,12 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final List<Widget>? actions;
   final bool showBackButton;
-  final VoidCallback? onBackPressed;
 
   const CustomAppBar({
     super.key,
     required this.title,
     this.actions,
     this.showBackButton = false,
-    this.onBackPressed,
   });
 
   @override
@@ -23,7 +21,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         style: const TextStyle(
           color: AppColors.textOnPrimary,
           fontSize: 20,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
         ),
       ),
       backgroundColor: AppColors.primary,
@@ -31,7 +29,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       leading: showBackButton
           ? IconButton(
         icon: const Icon(Icons.arrow_back, color: AppColors.textOnPrimary),
-        onPressed: onBackPressed ?? () => Navigator.of(context).pop(),
+        onPressed: () => Navigator.of(context).pop(),
       )
           : null,
       actions: actions,
