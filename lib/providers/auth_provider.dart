@@ -1,0 +1,59 @@
+import 'package:flutter/material.dart';
+import 'package:sportsmatch_plus/services/auth_service.dart';
+import 'package:sportsmatch_plus/models/user.dart';
+
+class AuthProvider with ChangeNotifier {
+  final AuthService _authService = AuthService();
+
+  bool _isLoading = false;
+  String? _errorMessage;
+  User? _user;
+  String? _token;
+
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+  User? get user => _user;
+  String? get token => _token;
+
+  bool get isAuthenticated => _token != null && _user != null;
+
+  Future<bool> login(String email, String password) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    final res = await _authService.login(email, password);
+
+    _isLoading = false;
+
+    if (res['success'] == true) {
+      _token = res['token'];
+      _user = res['user'];
+      notifyListeners();
+      return true;
+    } else {
+      _errorMessage = _parseError(res['error']);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  void logout() {
+    _user = null;
+    _token = null;
+    notifyListeners();
+  }
+
+  String? _parseError(String? error) {
+    switch (error) {
+      case 'EMAIL_NOT_FOUND':
+        return 'El email no se encuentra registrado';
+      case 'TOKEN_NOT_FOUND':
+        return 'Error en el servidor. Intenta más tarde.';
+      case 'NETWORK_ERROR':
+        return 'Error de conexión con el servidor';
+      default:
+        return 'Email o contraseña incorrectos';
+    }
+  }
+}

@@ -35,6 +35,9 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   intl_phone_number_input: ^0.7.4
+  http: ^1.4.0
+  flutter_dotenv: ^5.2.1
+  provider: ^6.1.5
 
 dev_dependencies:
   flutter_test:

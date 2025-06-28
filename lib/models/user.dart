@@ -162,6 +162,24 @@ class User {
     return locations.contains(location);
   }
 
+  static User fromJson(Map<String, dynamic> json) {
+    return User(
+      id: json['id'] ?? '',
+      name: json['name'] ?? '',
+      email: json['email'] ?? '',
+      phone: json['phone'] ?? '',
+      country: json['country'] ?? '',
+      birthDate: json['birthDate'] ?? '',
+      rating: (json['rating'] ?? 0.0).toDouble(),
+      matchesPlayed: json['matchesPlayed'] ?? 0,
+      sports: List<String>.from(json['sports'] ?? []),
+      locations: List<String>.from(json['locations'] ?? []),
+      profileImageUrl: json['profileImageUrl'],
+      createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toIso8601String()),
+      updatedAt: DateTime.parse(json['updatedAt'] ?? DateTime.now().toIso8601String()),
+    );
+  }
+
   @override
   String toString() {
     return 'User(id: $id, name: $name, email: $email, rating: $rating, matchesPlayed: $matchesPlayed)';

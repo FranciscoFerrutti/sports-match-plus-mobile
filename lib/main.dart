@@ -1,10 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:sportsmatch_plus/screens/login_screen.dart';
 import 'package:sportsmatch_plus/screens/main_navigation_screen.dart';
 import 'package:sportsmatch_plus/theme/app_theme.dart';
+import 'package:sportsmatch_plus/providers/auth_provider.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
