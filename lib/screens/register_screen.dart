@@ -4,6 +4,11 @@ import 'package:sportsmatch_plus/widgets/date_form_field.dart';
 import 'package:sportsmatch_plus/widgets/full_height_form.dart';
 import 'package:sportsmatch_plus/widgets/full_width.dart';
 import 'package:sportsmatch_plus/widgets/simple_scroll_view.dart';
+import 'package:sportsmatch_plus/theme/app_colors.dart';
+import 'package:sportsmatch_plus/providers/auth_provider.dart';
+import 'package:provider/provider.dart';
+import 'package:logging/logging.dart';
+import 'package:intl/intl.dart';
 
 class RegisterScreen extends StatelessWidget {
   const RegisterScreen({super.key});
@@ -21,32 +26,65 @@ class _RegisterForm extends StatefulWidget {
 
 class _RegisterFormState extends State<_RegisterForm> {
   final _formKey = GlobalKey<FormState>();
+  final Logger _logger = Logger('RegisterScreen');
 
   String? _firstName;
   String? _lastName;
   String? _email;
-  DateTime? _birthDate;
+  DateTime? _birthdate;
   String? _phoneNumber;
   String? _password;
 
-  void _handleRegister() {
+  bool _isLoading = false;
+
+  void _handleRegister() async {
+    _logger.info('Intentando registrar usuario: $_email');
     if (_formKey.currentState!.validate()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Registro exitoso. Ahora puedes iniciar sesión.'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      setState(() => _isLoading = true);
 
-      debugPrint(
-        'Registered with firstName=$_firstName, lastName=$_lastName, email=$_email, birthDate=$_birthDate, phoneNumber=$_phoneNumber, password=$_password',
-      );
+      _logger.info('Formulario válido, enviando datos de registro');
+      final authProvider = context.read<AuthProvider>();
 
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
-      );
+      _logger.info('Datos de registro: '
+          'Nombre: $_firstName, '
+          'Apellido: $_lastName, '
+          'Email: $_email, '
+          'Fecha de nacimiento: $_birthdate, '
+          'Teléfono: $_phoneNumber');
+
+      final result = await authProvider.register({
+        'firstName': _firstName,
+        'lastName': _lastName,
+        'email': _email,
+        'birthdate': _birthdate != null ? DateFormat('dd/MM/yyyy').format(_birthdate!) : null,
+        'phoneNumber': _phoneNumber,
+        'password': _password,
+      });
+
+      setState(() => _isLoading = false);
+
+      if (result['success'] == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Registro exitoso. Ahora puedes iniciar sesión.'),
+            backgroundColor: AppColors.successDark,
+          ),
+        );
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => const LoginScreen()),
+        );
+      } else {
+        final message = result['message'] ?? 'Error al registrarse';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
     }
   }
+
 
   String? _firstNameValidator(String? value) {
     if (value == null || value.isEmpty) {
@@ -82,7 +120,7 @@ class _RegisterFormState extends State<_RegisterForm> {
     return null;
   }
 
-  String? _birthDateValidator(DateTime? value) {
+  String? _birthdateValidator(DateTime? value) {
     if (value == null) {
       return 'Ingrese una fecha';
     }
@@ -161,8 +199,8 @@ class _RegisterFormState extends State<_RegisterForm> {
               firstDate: DateTime.now().subtract(
                 const Duration(days: 365 * 100),
               ),
-              validator: _birthDateValidator,
-              onChanged: (newValue) => _birthDate = newValue,
+              validator: _birthdateValidator,
+              onChanged: (newValue) => _birthdate = newValue,
             ),
             TextFormField(
               decoration: const InputDecoration(
@@ -192,13 +230,21 @@ class _RegisterFormState extends State<_RegisterForm> {
           children: [
             FullWidth(
               FilledButton(
-                onPressed: _handleRegister,
-                child: const Text('Registrarse'),
+                onPressed: _isLoading ? null : _handleRegister,
+                child: _isLoading
+                    ? const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.loadingIndicator),
+                )
+                    : const Text('Registrarse'),
               ),
             ),
             FullWidth(
               TextButton(
-                onPressed: () {
+                onPressed: _isLoading
+                    ? null
+                    : () {
                   Navigator.of(context).pushReplacement(
                     MaterialPageRoute(
                       builder: (context) => const LoginScreen(),

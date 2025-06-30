@@ -38,6 +38,10 @@ class AppColors {
   static const Color border = Color(0xFFE0E0E0);
   static const Color divider = Color(0xFFBDBDBD);
 
+  // Loading y progreso
+  static const Color loadingIndicator = Colors.white;
+  static const Color progressBar = Colors.white;
+
   // Colores específicos de la app
   static const Color emptyStateBackground = Color(0xFFE8EAF6);
   static const Color chipBackground = Color(0xFFE3F2FD);

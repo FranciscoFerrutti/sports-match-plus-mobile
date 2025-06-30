@@ -3,8 +3,10 @@ import 'package:http/http.dart' as http;
 import 'package:sportsmatch_plus/services/user_service.dart';
 import 'package:sportsmatch_plus/models/user.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:logging/logging.dart';
 
 class AuthService {
+  final Logger _logger = Logger('AuthService');
   static final AuthService _instance = AuthService._internal();
   factory AuthService() => _instance;
   AuthService._internal();
@@ -71,6 +73,8 @@ class AuthService {
 
   Future<Map<String, dynamic>> register(Map<String, dynamic> data) async {
     final url = Uri.parse('${dotenv.env['API_URL']}/auth');
+    _logger.info('Registering user with data: $data');
+    _logger.info('API URL: ${dotenv.env['API_URL']}');
 
     try {
       final response = await http.post(
@@ -80,6 +84,9 @@ class AuthService {
         },
         body: jsonEncode(data),
       );
+
+      _logger.info('Response status: ${response.statusCode}');
+      _logger.info('Full response: ${response.body}');
 
       if (response.statusCode == 201) {
         return { 'ok': true };
@@ -101,6 +108,7 @@ class AuthService {
         'message': json['message'] ?? 'Error desconocido',
       };
     } catch (e) {
+      _logger.severe('Error en el registro: $e');
       return {
         'status': 500,
         'message': 'Error de conexión con el servidor',

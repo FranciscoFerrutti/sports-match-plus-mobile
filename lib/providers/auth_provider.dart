@@ -17,6 +17,30 @@ class AuthProvider with ChangeNotifier {
 
   bool get isAuthenticated => _token != null && _user != null;
 
+  Future<Map<String, dynamic>> register(Map<String, dynamic> data) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    final res = await _authService.register(data);
+
+    _isLoading = false;
+
+    if (res['ok'] == true) {
+      notifyListeners();
+      return {'success': true};
+    } else {
+      _errorMessage = res['message'];
+      notifyListeners();
+      return {
+        'success': false,
+        'internalStatus': res['internalStatus'],
+        'message': res['message'],
+      };
+    }
+  }
+
+
   Future<bool> login(String email, String password) async {
     _isLoading = true;
     _errorMessage = null;
