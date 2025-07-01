@@ -1,11 +1,21 @@
+import 'dart:ffi';
+
 class User {
   final String id;
-  final String name;
+  final String firstName;
+  final String lastName;
   final String email;
-  final String phone;
+  final String phoneNumber;
   final String country;
   final String birthDate;
-  final double rating;
+  /*
+"rating": {
+  "rate": 0,
+	"count": 0
+}
+now comes the rating. Make it a Map with rate and count
+   */
+  final Map<String, dynamic> rating; // Changed to Map for rate and count
   final int matchesPlayed;
   final List<String> sports;
   final List<String> locations;
@@ -15,12 +25,13 @@ class User {
 
   User({
     required this.id,
-    required this.name,
+    required this.firstName,
+    required this.lastName,
     required this.email,
-    required this.phone,
+    required this.phoneNumber,
     required this.country,
     required this.birthDate,
-    this.rating = 0.0,
+    this.rating = const {'rate': 0.0, 'count': 0},
     this.matchesPlayed = 0,
     this.sports = const [],
     this.locations = const [],
@@ -34,12 +45,13 @@ class User {
     final now = DateTime.now();
     return User(
       id: 'default_user',
-      name: 'Fran Ferr',
-      email: 'fran@example.com',
-      phone: '+54 11 40931411',
+      firstName: 'Ignacio',
+      lastName: 'Bruzone',
+      email: 'mimimi@mail.com',
+      phoneNumber: '+54 11 12341234',
       country: 'Argentina',
-      birthDate: '22/07/2002',
-      rating: 0.0,
+      birthDate: '12/12/2002',
+      rating: {'rate': 0.0, 'count': 0},
       matchesPlayed: 0,
       sports: [],
       locations: [],
@@ -51,12 +63,13 @@ class User {
 
   User copyWith({
     String? id,
-    String? name,
+    String? firstName,
+    String? lastName,
     String? email,
-    String? phone,
+    String? phoneNumber,
     String? country,
     String? birthDate,
-    double? rating,
+    Map<String, dynamic>? rating,
     int? matchesPlayed,
     List<String>? sports,
     List<String>? locations,
@@ -66,9 +79,10 @@ class User {
   }) {
     return User(
       id: id ?? this.id,
-      name: name ?? this.name,
+      firstName: firstName ?? this.firstName,
+      lastName: lastName ?? this.lastName,
       email: email ?? this.email,
-      phone: phone ?? this.phone,
+      phoneNumber: phoneNumber ?? this.phoneNumber,
       country: country ?? this.country,
       birthDate: birthDate ?? this.birthDate,
       rating: rating ?? this.rating,
@@ -85,9 +99,10 @@ class User {
   Map<String, dynamic> toMap() {
     return {
       'id': id,
-      'name': name,
+      'firstName': firstName,
+      'lastName': lastName,
       'email': email,
-      'phone': phone,
+      'phoneNumber': phoneNumber,
       'country': country,
       'birthDate': birthDate,
       'rating': rating,
@@ -104,12 +119,15 @@ class User {
   factory User.fromMap(Map<String, dynamic> map) {
     return User(
       id: map['id'] ?? '',
-      name: map['name'] ?? '',
+      firstName: map['firstName'] ?? '',
+      lastName: map['lastName'] ?? '',
       email: map['email'] ?? '',
-      phone: map['phone'] ?? '',
+      phoneNumber: map['phoneNumber'] ?? '',
       country: map['country'] ?? '',
       birthDate: map['birthDate'] ?? '',
-      rating: (map['rating'] ?? 0.0).toDouble(),
+      rating: map['rating'] != null
+          ? Map<String, dynamic>.from(map['rating'])
+          : {'rate': 0.0, 'count': 0},
       matchesPlayed: map['matchesPlayed'] ?? 0,
       sports: List<String>.from(map['sports'] ?? []),
       locations: List<String>.from(map['locations'] ?? []),
@@ -120,13 +138,17 @@ class User {
   }
 
   bool get isComplete {
-    return name.isNotEmpty &&
+    return firstName.isNotEmpty &&
+        lastName.isNotEmpty &&
         email.isNotEmpty &&
-        phone.isNotEmpty &&
-        country.isNotEmpty &&
+        phoneNumber.isNotEmpty &&
         birthDate.isNotEmpty;
   }
 
+  double get ratingValue { // TODO: Check
+    if (rating.isEmpty || rating['rate'] == null) return 0.0;
+    return (rating['rate'] as num).toDouble();
+  }
 
   String get experienceLevel {
     if (matchesPlayed == 0) return 'Nuevo';
@@ -138,18 +160,26 @@ class User {
 
 
   String get initials {
-    if (name.isEmpty) return 'U';
-    final names = name.split(' ');
-    if (names.length == 1) {
-      return names[0].substring(0, 1).toUpperCase();
+    final first = firstName.trim() ?? '';
+    final last = lastName.trim() ?? '';
+
+    if (first.isNotEmpty && last.isNotEmpty) {
+      return '${first[0].toUpperCase()}${last[0].toUpperCase()}';
     }
-    return '${names[0].substring(0, 1)}${names[1].substring(0, 1)}'.toUpperCase();
-  }
 
+    if (first.isNotEmpty) {
+      return first.length >= 2
+          ? first.substring(0, 2).toUpperCase()
+          : first.toUpperCase();
+    }
 
-  String get firstName {
-    if (name.isEmpty) return '';
-    return name.split(' ').first;
+    if (last.isNotEmpty) {
+      return last.length >= 2
+          ? last.substring(0, 2).toUpperCase()
+          : last.toUpperCase();
+    }
+
+    return 'UN';
   }
 
 
@@ -165,12 +195,15 @@ class User {
   static User fromJson(Map<String, dynamic> json) {
     return User(
       id: json['id'] ?? '',
-      name: json['name'] ?? '',
+      firstName: json['firstName'] ?? '',
+      lastName: json['lastName'] ?? '',
       email: json['email'] ?? '',
-      phone: json['phone'] ?? '',
+      phoneNumber: json['phoneNumber'] ?? '',
       country: json['country'] ?? '',
       birthDate: json['birthDate'] ?? '',
-      rating: (json['rating'] ?? 0.0).toDouble(),
+      rating: (json['rating'] != null && json['rating'] is Map)
+          ? Map<String, dynamic>.from(json['rating'])
+          : {'rate': 0.0, 'count': 0},
       matchesPlayed: json['matchesPlayed'] ?? 0,
       sports: List<String>.from(json['sports'] ?? []),
       locations: List<String>.from(json['locations'] ?? []),
@@ -180,9 +213,28 @@ class User {
     );
   }
 
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'firstName': firstName,
+      'lastName': lastName,
+      'email': email,
+      'phoneNumber': phoneNumber,
+      'country': country,
+      'birthDate': birthDate,
+      'rating': rating,
+      'matchesPlayed': matchesPlayed,
+      'sports': sports,
+      'locations': locations,
+      'profileImageUrl': profileImageUrl,
+      'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt.toIso8601String(),
+    };
+  }
+
   @override
   String toString() {
-    return 'User(id: $id, name: $name, email: $email, rating: $rating, matchesPlayed: $matchesPlayed)';
+    return 'User(id: $id, name: $firstName, email: $email, rating: $rating, matchesPlayed: $matchesPlayed)';
   }
 
   @override

@@ -19,15 +19,29 @@ class AuthService {
   }
 
   Future<Map<String, dynamic>> login(String email, String password) async {
-    final url = Uri.parse('${dotenv.env['API_URL']}/auth');
+    _logger.info('Attempting to log in with email: $email');
 
+    final apiUrl = dotenv.env['API_URL'];
+    if (apiUrl == null) {
+      _logger.severe('API_URL not found in environment');
+      return {
+        'success': false,
+        'error': 'ENV_NOT_INITIALIZED',
+      };
+    }
+
+    final url = Uri.parse('$apiUrl/auth');
     try {
+      _logger.info('API URL: $apiUrl');
+
       final response = await http.get(
         url,
         headers: {
           'c-basic-auth': _getBasicToken(email, password),
         },
       );
+
+      _logger.info('Response status: ${response.statusCode}');
 
       if (response.statusCode == 204) {
         return {
@@ -37,33 +51,43 @@ class AuthService {
       }
 
       final token = response.headers['c-api-key'];
-      final body = jsonDecode(response.body);
+
+      // Solo intentamos parsear el body si no es 204 y hay contenido
+      final body = response.body.isNotEmpty ? jsonDecode(response.body) : null;
 
       if (response.statusCode >= 400 || token == null) {
         return {
           'success': false,
-          'error': body['message'] ?? 'EMAIL_NOT_FOUND',
+          'error': body?['message'] ?? (token == null ? 'TOKEN_NOT_FOUND' : 'EMAIL_NOT_FOUND'),
         };
       }
 
-      final user = User.fromJson(body['user']);
-      _userService.updateUser(
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        country: user.country,
-        birthDate: user.birthDate,
-        sports: user.sports,
-        locations: user.locations,
-        profileImageUrl: user.profileImageUrl,
-      );
+      final userJson = body?['user'];
+      if (userJson == null) {
+        return {
+          'success': false,
+          'error': 'USER_DATA_MISSING',
+        };
+      }
+
+      final user = User.fromJson(userJson);
+      _logger.info('User data retrieved: ${user.toJson()}');
+
+      if (!user.isComplete) {
+        _logger.warning('User data is incomplete: ${user.toJson()}');
+        return {
+          'success': false,
+          'error': 'USER_DATA_INCOMPLETE',
+        };
+      }
 
       return {
         'success': true,
         'token': token,
         'user': user,
       };
-    } catch (error) {
+    } catch (error, stacktrace) {
+      _logger.severe('Login failed', error, stacktrace);
       return {
         'success': false,
         'error': 'NETWORK_ERROR',

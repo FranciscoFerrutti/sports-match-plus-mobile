@@ -6,6 +6,7 @@ import 'package:sportsmatch_plus/screens/register_screen.dart';
 import 'package:sportsmatch_plus/widgets/full_height_form.dart';
 import 'package:sportsmatch_plus/widgets/full_width.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
+import 'package:logging/logging.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -16,20 +17,50 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final Logger _logger = Logger('LoginScreen');
 
   String _email = '';
   String _password = '';
 
+  bool _isLoading = false;
+
   void _handleLogin(BuildContext context) async {
+    _logger.info('Intentando iniciar sesión con email: $_email');
     if (!_formKey.currentState!.validate()) return;
 
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    setState(() => _isLoading = true);
+    _logger.info('Formulario válido, enviando datos de inicio de sesión');
+    final authProvider = context.read<AuthProvider>();
+
+    _logger.info('Datos de inicio de sesión: Email: $_email, Contraseña: $_password');
+
     final success = await authProvider.login(_email, _password);
+
+    setState(() => _isLoading = false);
+    _logger.info('Inicio de sesión ${success ? 'exitoso' : 'fallido'}');
 
     if (success) {
       if (mounted) {
+        _logger.info('Redirigiendo a la pantalla de inicio');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Inicio de sesión exitoso.'),
+            backgroundColor: AppColors.successDark,
+          ),
+        );
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (context) => const HomeScreen()),
+        );
+      }
+    } else {
+      _logger.warning('Error al iniciar sesión: ${authProvider.errorMessage}');
+      if (mounted) {
+        _logger.warning('Mostrando mensaje de error al usuario');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(authProvider.errorMessage ?? 'Error al iniciar sesión'),
+            backgroundColor: AppColors.error,
+          ),
         );
       }
     }

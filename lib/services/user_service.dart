@@ -12,9 +12,10 @@ class UserService {
   User get currentUser => _currentUser;
 
   void updateUser({
-    String? name,
+    String? firstName,
+    String? lastName,
     String? email,
-    String? phone,
+    String? phoneNumber,
     String? country,
     String? birthDate,
     List<String>? sports,
@@ -22,9 +23,10 @@ class UserService {
     String? profileImageUrl,
   }) {
     _currentUser = _currentUser.copyWith(
-      name: name,
+      firstName: firstName,
+      lastName: lastName,
       email: email,
-      phone: phone,
+      phoneNumber: phoneNumber,
       country: country,
       birthDate: birthDate,
       sports: sports,
@@ -35,7 +37,7 @@ class UserService {
   }
 
   void updateStats({
-    double? rating,
+    Map<String, dynamic>? rating,
     int? matchesPlayed,
   }) {
     _currentUser = _currentUser.copyWith(

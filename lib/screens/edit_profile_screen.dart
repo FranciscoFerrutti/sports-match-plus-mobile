@@ -14,7 +14,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final UserService _userService = UserService();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
-  late TextEditingController _nameController;
+  late TextEditingController _firstNameController;
+  late TextEditingController _lastNameController;
   late TextEditingController _emailController;
   late TextEditingController _phoneController;
   late String _selectedCountry;
@@ -26,9 +27,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.initState();
     final user = _userService.currentUser;
 
-    _nameController = TextEditingController(text: user.name);
+    _firstNameController = TextEditingController(text: user.firstName);
+    _lastNameController = TextEditingController(text: user.lastName);
     _emailController = TextEditingController(text: user.email);
-    _phoneController = TextEditingController(text: user.phone);
+    _phoneController = TextEditingController(text: user.phoneNumber);
     _selectedCountry = user.country;
     _selectedSports = List.from(user.sports);
     _selectedLocations = List.from(user.locations);
@@ -36,7 +38,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
     super.dispose();
@@ -45,9 +48,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   void _saveProfile() {
     if (_formKey.currentState!.validate()) {
       _userService.updateUser(
-        name: _nameController.text,
+        firstName: _firstNameController.text,
+        lastName: _lastNameController.text,
         email: _emailController.text,
-        phone: _phoneController.text,
+        phoneNumber: _phoneController.text,
         country: _selectedCountry,
         sports: _selectedSports,
         locations: _selectedLocations,
@@ -140,9 +144,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
               const SizedBox(height: 48),
 
-              // Name Field
+              // firstName Field
               const Text(
-                'Nombre completo',
+                'Nombre',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w500,
@@ -158,7 +162,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   border: Border.all(color: Colors.grey[300]!),
                 ),
                 child: TextFormField(
-                  controller: _nameController,
+                  controller: _firstNameController,
                   style: const TextStyle(fontSize: 16),
                   decoration: const InputDecoration(
                     border: InputBorder.none,
@@ -167,6 +171,41 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Por favor ingresa tu nombre';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // LastName Field
+              const Text(
+                'Apellido',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.grey[300]!),
+                ),
+                child: TextFormField(
+                  controller: _lastNameController,
+                  style: const TextStyle(fontSize: 16),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Por favor ingresa tu apellido';
                     }
                     return null;
                   },

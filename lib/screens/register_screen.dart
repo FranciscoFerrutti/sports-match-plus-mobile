@@ -64,23 +64,29 @@ class _RegisterFormState extends State<_RegisterForm> {
       setState(() => _isLoading = false);
 
       if (result['success'] == true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Registro exitoso. Ahora puedes iniciar sesión.'),
-            backgroundColor: AppColors.successDark,
-          ),
-        );
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const LoginScreen()),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Registro exitoso. Ahora puedes iniciar sesión.'),
+              backgroundColor: AppColors.successDark,
+            ),
+          );
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (context) => const LoginScreen()),
+          );
+        }
       } else {
-        final message = result['message'] ?? 'Error al registrarse';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        _logger.warning('Error al registrar usuario: ${result['message']}');
+        if (mounted) {
+          _logger.warning('Mostrando mensaje de error al usuario');
+          final message = result['message'] ?? 'Error al registrarse';
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(message),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
       }
     }
   }

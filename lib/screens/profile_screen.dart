@@ -164,12 +164,14 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          user.name,
+                          '${user.firstName} ${user.lastName}',
                           style: const TextStyle(
                             color: AppColors.textOnPrimary,
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
                           ),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
                         ),
                         const SizedBox(height: 8),
                         Row(
@@ -177,7 +179,7 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
                             const Icon(Icons.star, color: AppColors.secondary, size: 20),
                             const SizedBox(width: 4),
                             Text(
-                              user.rating.toStringAsFixed(1),
+                              user.ratingValue.toString(),
                               style: const TextStyle(color: AppColors.textOnPrimary, fontSize: 16),
                             ),
                           ],
@@ -225,7 +227,7 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
 
             _buildDataRow(Icons.location_on, user.country),
             const SizedBox(height: 12),
-            _buildDataRow(Icons.phone, user.phone),
+            _buildDataRow(Icons.phone, user.phoneNumber),
             const SizedBox(height: 12),
             _buildDataRow(Icons.calendar_today, user.birthDate),
             const SizedBox(height: 12),
