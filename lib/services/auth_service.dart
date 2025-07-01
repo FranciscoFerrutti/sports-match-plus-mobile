@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:sportsmatch_plus/services/user_service.dart';
 import 'package:sportsmatch_plus/models/user.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:logging/logging.dart';
@@ -10,8 +9,6 @@ class AuthService {
   static final AuthService _instance = AuthService._internal();
   factory AuthService() => _instance;
   AuthService._internal();
-
-  final UserService _userService = UserService();
 
   String _getBasicToken(String email, String password) {
     final credentials = '$email:$password';

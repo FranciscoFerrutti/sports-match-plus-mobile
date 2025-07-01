@@ -134,13 +134,26 @@ class _LoginScreenState extends State<LoginScreen> {
                 auth.isLoading
                     ? const CircularProgressIndicator()
                     : FilledButton(
-                  onPressed: () => _handleLogin(context),
-                  child: const Text('Iniciar sesión'),
+                  onPressed: _isLoading
+                      ? null
+                      : () => _handleLogin(context),
+                  child: _isLoading
+                      ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.loadingIndicator,
+                        ),
+                  )
+                      : const Text('Iniciar sesión'),
                 ),
               ),
               FullWidth(
                 TextButton(
-                  onPressed: () {
+                  onPressed: _isLoading
+                      ? null
+                      : () {
                     Navigator.of(context).pushReplacement(
                       MaterialPageRoute(
                         builder: (context) => const RegisterScreen(),

@@ -1,4 +1,3 @@
-import 'dart:ffi';
 
 class User {
   final String id;
@@ -160,8 +159,8 @@ now comes the rating. Make it a Map with rate and count
 
 
   String get initials {
-    final first = firstName.trim() ?? '';
-    final last = lastName.trim() ?? '';
+    final first = firstName.trim();
+    final last = lastName.trim();
 
     if (first.isNotEmpty && last.isNotEmpty) {
       return '${first[0].toUpperCase()}${last[0].toUpperCase()}';

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
-import 'package:sportsmatch_plus/widgets/bottom_navigation.dart';
-import 'package:sportsmatch_plus/screens/home_screen.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/services/event_service.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
@@ -192,7 +190,7 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
         border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
+            color: Colors.grey.withValues(alpha: 0.1),
             spreadRadius: 1,
             blurRadius: 4,
             offset: const Offset(0, 2),
@@ -244,7 +242,7 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.successLight.withOpacity(0.2),
+                      color: AppColors.successLight.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(

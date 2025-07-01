@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/custom_dropdown.dart';
 import 'package:sportsmatch_plus/screens/available_courts_screen.dart';
-import 'package:sportsmatch_plus/screens/home_screen.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/services/event_service.dart';
 

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
-import 'package:sportsmatch_plus/widgets/bottom_navigation.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
 // Pantalla completa (para navegación directa)

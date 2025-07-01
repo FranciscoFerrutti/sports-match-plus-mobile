@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/empty_state.dart';
 import 'package:sportsmatch_plus/screens/edit_profile_screen.dart';
-import 'package:sportsmatch_plus/screens/login_screen.dart';
 import 'package:sportsmatch_plus/services/user_service.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
@@ -193,7 +192,7 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppColors.secondary.withOpacity(0.2),
+                            color: AppColors.secondary.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
@@ -257,7 +256,7 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
               children: user.sports.map((sport) {
                 return Chip(
                   label: Text(sport),
-                  backgroundColor: AppColors.primary.withOpacity(0.1),
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                   labelStyle: const TextStyle(color: AppColors.primary),
                 );
               }).toList(),
@@ -287,7 +286,7 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
               children: user.locations.map((location) {
                 return Chip(
                   label: Text(location),
-                  backgroundColor: AppColors.primary.withOpacity(0.1),
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                   labelStyle: const TextStyle(color: AppColors.primary),
                 );
               }).toList(),
