@@ -31,6 +31,25 @@ class Event {
     required this.createdAt,
   });
 
+  static Event fromJson(Map<String, dynamic> json) {
+    return Event(
+      id: json['id'] as String,
+      sport: json['sport'] as String,
+      level: json['level'] as String,
+      location: json['location'] as String,
+      date: json['date'] as String,
+      time: json['time'] as String,
+      missingPlayers: json['missingPlayers'] as int,
+      duration: json['duration'] as int,
+      comments: json['comments'] as String,
+      creatorName: json['creatorName'] as String,
+      hasCourt: json['hasCourt'] as bool? ?? false,
+      courtName: json['courtName'] as String?,
+      courtPrice: json['courtPrice'] as String?,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+    );
+  }
+
   Map<String, dynamic> toMap() {
     return {
       'id': id,

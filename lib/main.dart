@@ -1,10 +1,87 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:sportsmatch_plus/constants/route_names.dart';
+import 'package:sportsmatch_plus/screens/available_courts_screen.dart';
+import 'package:sportsmatch_plus/screens/edit_profile_screen.dart';
+import 'package:sportsmatch_plus/screens/event_detail_screen.dart';
 import 'package:sportsmatch_plus/screens/login_screen.dart';
 import 'package:sportsmatch_plus/screens/main_navigation_screen.dart';
+import 'package:sportsmatch_plus/screens/my_events_screen.dart';
+import 'package:sportsmatch_plus/screens/new_event_screen.dart';
+import 'package:sportsmatch_plus/screens/profile_screen.dart';
+import 'package:sportsmatch_plus/screens/register_screen.dart';
+import 'package:sportsmatch_plus/screens/search_filters_screen.dart';
 import 'package:sportsmatch_plus/theme/app_theme.dart';
 import 'package:sportsmatch_plus/providers/auth_provider.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+final GoRouter _router = GoRouter(
+  initialLocation: '/login',
+  routes: [
+    GoRoute(
+      name: RouteNames.mainNavigation,
+      path: '/',
+      builder: (context, state) => const MainNavigationScreen(),
+      routes: [
+        GoRoute(
+          name: RouteNames.login,
+          path: 'login',
+          builder: (context, state) => const LoginScreen(),
+        ),
+        GoRoute(
+          name: RouteNames.home,
+          path: 'home',
+          builder: (context, state) => const MainNavigationScreen(),
+        ),
+        GoRoute(
+          name: RouteNames.register,
+          path: 'register',
+          builder: (context, state) => const RegisterScreen(),
+        ),
+        GoRoute(
+          name: RouteNames.profile,
+          path: 'profile',
+          builder: (context, state) => const ProfileScreen(),
+        ),
+        GoRoute(
+          name: RouteNames.editProfile,
+          path: 'edit-profile',
+          builder: (context, state) => const EditProfileScreen(),
+        ),
+        GoRoute(
+          name: RouteNames.events,
+          path: 'events',
+          builder: (context, state) => const MyEventsScreen(),
+          routes: [
+            GoRoute(
+              name: RouteNames.eventDetails,
+              path: ':eventId',
+              builder: (context, state) => EventDetailScreen(
+                eventId: state.pathParameters['eventId'] ?? '',
+              ),
+            )
+          ],
+        ),
+        GoRoute(
+          name: RouteNames.newEvent,
+          path: 'new-event',
+          builder: (context, state) => const NewEventScreen(),
+        ),
+        GoRoute(
+          name: RouteNames.availableCourts,
+          path: 'available-courts',
+          builder: (context, state) => const AvailableCourtsScreen(),
+        ),
+        GoRoute(
+          name: RouteNames.searchFilters,
+          path: 'search-filters',
+          builder: (context, state) => const SearchFiltersScreen(),
+        ),
+      ]
+    )
+  ],
+);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,15 +101,10 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'SportsMatch+',
       theme: AppTheme.lightTheme,
-      initialRoute: '/login',
-      routes: {
-        '/': (context) => const MainNavigationScreen(),
-        '/login': (context) => const LoginScreen(),
-        '/home': (context) => const MainNavigationScreen(),
-      },
+      routerConfig: _router,
       debugShowCheckedModeBanner: false,
     );
   }

@@ -1,3 +1,89 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:logging/logging.dart';
+import 'package:sportsmatch_plus/models/event.dart';
+import 'package:sportsmatch_plus/models/user.dart';
+import 'package:sportsmatch_plus/constants/event_status.dart';
+import 'package:sportsmatch_plus/constants/expertise.dart';
+
+class EventService {
+  final Logger _logger = Logger('EventService');
+  final String? _apiUrl = dotenv.env['API_URL'];
+
+  Future<String?> _getToken() async {
+    // TODO: Reemplazar esto con un servicio seguro para obtener el token
+    return null;
+  }
+
+  Future<http.Response?> _authenticatedFetch(String endpoint, {
+    String method = 'GET',
+    Map<String, String>? headers,
+    dynamic body,
+  }) async {
+    final token = await _getToken();
+    if (token == null) {
+      _logger.severe('Token not found, cannot authenticate request');
+      return null;
+    }
+
+    final url = Uri.parse('$_apiUrl$endpoint');
+    final response = await http.Request(method, url)
+      ..headers.addAll({
+        'C-api-key': token,
+        'Content-Type': 'application/json',
+        if (headers != null) ...headers,
+      })
+      ..body = body != null ? jsonEncode(body) : '';
+
+    final streamed = await response.send();
+    return await http.Response.fromStream(streamed);
+  }
+
+  Future<List<Event>> fetchEvents(String userId, {String? queryString}) async {
+    final endpoint = '/events?userId=$userId&filterOut=true${queryString != null ? '&$queryString' : ''}&limit=200';
+    final response = await _authenticatedFetch(endpoint);
+
+    if (response == null || response.statusCode >= 400) {
+      _logger.severe('Error fetching events: ${response?.statusCode}');
+      return [];
+    }
+
+    try {
+      final json = jsonDecode(response.body);
+      final items = json['items'] as List;
+      return items.map((e) => Event.fromJson(e)).toList();
+    } catch (e) {
+      _logger.severe('Failed to decode JSON: $e');
+      return [];
+    }
+  }
+
+  Future<Event> fetchEventById(String eventId) async {
+    final endpoint = '/events/$eventId';
+    final response = await _authenticatedFetch(endpoint);
+
+    if (response == null || response.statusCode >= 400) {
+      _logger.severe('Error fetching event by ID: ${response?.statusCode}');
+      throw Exception('Failed to fetch event');
+    }
+
+    try {
+      final json = jsonDecode(response.body);
+      return Event.fromJson(json);
+    } catch (e) {
+      _logger.severe('Failed to decode JSON: $e');
+      throw Exception('Failed to decode event data');
+    }
+  }
+
+// TODO: Implementar otros métodos migrados siguiendo el mismo patrón...
+}
+
+/*
+// PREVIOUS VERSION
+
 import 'package:sportsmatch_plus/models/event.dart';
 
 class EventService {
@@ -9,27 +95,10 @@ class EventService {
 
   List<Event> get events => List.unmodifiable(_events);
 
-  void addEvent(Event event) {
+  void createEvent(Event event) {
     _events.add(event);
   }
 
-  void removeEvent(String eventId) {
-    _events.removeWhere((event) => event.id == eventId);
-  }
-
-  List<Event> getEventsByCreator(String creatorName) {
-    return _events.where((event) => event.creatorName == creatorName).toList();
-  }
-
-  Event? getEventById(String id) {
-    try {
-      return _events.firstWhere((event) => event.id == id);
-    } catch (e) {
-      return null;
-    }
-  }
-
-  void clearAllEvents() {
-    _events.clear();
-  }
 }
+
+* */

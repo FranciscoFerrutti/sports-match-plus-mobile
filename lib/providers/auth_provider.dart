@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/services/auth_service.dart';
 import 'package:sportsmatch_plus/models/user.dart';
+import 'package:sportsmatch_plus/stores/secure_store.dart';
 
 class AuthProvider with ChangeNotifier {
   final AuthService _authService = AuthService();
+  final SecureStore _secureStore = SecureStore();
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -16,6 +18,34 @@ class AuthProvider with ChangeNotifier {
   String? get token => _token;
 
   bool get isAuthenticated => _token != null && _user != null;
+
+  AuthProvider() {
+    _loadAuthData();
+  }
+
+  Future<void> _loadAuthData() async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final maybeToken = await _secureStore.getToken();
+      final maybeUser = await _secureStore.retrieve();
+
+      if (maybeToken != null && maybeUser != null) {
+        _token = maybeToken;
+        _user = maybeUser;
+      } else {
+        _token = null;
+        _user = null;
+      }
+
+    } catch (e) {
+      _errorMessage = 'Error loading authentication data';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
 
   Future<Map<String, dynamic>> register(Map<String, dynamic> data) async {
     _isLoading = true;
@@ -40,7 +70,6 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-
   Future<bool> login(String email, String password) async {
     _isLoading = true;
     _errorMessage = null;
@@ -53,6 +82,11 @@ class AuthProvider with ChangeNotifier {
     if (res['success'] == true) {
       _token = res['token'];
       _user = res['user'];
+
+      // Save to SecureStore
+      await _secureStore.saveTokens(token: _token!);
+      await _secureStore.save(_user!);
+
       notifyListeners();
       return true;
     } else {
@@ -62,9 +96,14 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  void logout() {
+  Future<void> logout() async {
     _user = null;
     _token = null;
+
+    // Clear SecureStore
+    await _secureStore.clear();
+    await _secureStore.delete();
+
     notifyListeners();
   }
 
@@ -80,4 +119,7 @@ class AuthProvider with ChangeNotifier {
         return 'Email o contraseña incorrectos';
     }
   }
+
+
+
 }

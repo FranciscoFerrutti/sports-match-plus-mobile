@@ -40,6 +40,9 @@ dependencies:
   provider: ^6.1.5
   intl: ^0.20.2
   logging: ^1.3.0
+  flutter_secure_storage: ^9.2.4
+  flutter_auth_provider: ^0.1.3
+  go_router: ^16.0.0
 
 dev_dependencies:
   flutter_test:

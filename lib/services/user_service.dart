@@ -1,93 +1,190 @@
-import 'package:sportsmatch_plus/models/user.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:logging/logging.dart';
+import 'package:sportsmatch_plus/stores/secure_store.dart';
 
 class UserService {
+  final Logger _logger = Logger('UserService');
   static final UserService _instance = UserService._internal();
   factory UserService() => _instance;
   UserService._internal();
 
-  // Usuario actual (temporal, se resetea al reiniciar la app)
-  User _currentUser = User.defaultUser();
+  static const String _apiUrl = String.fromEnvironment('API_URL'); // Assumes API_URL is defined in .env or similar
+  final SecureStore _secureStore = SecureStore();
 
-  // Getter para el usuario actual
-  User get currentUser => _currentUser;
+  Future<Map<String, dynamic>> fetchUserProfile(String userId) async {
+    try {
+      final token = await _secureStore.getToken();
+      if (token == null) {
+        throw Exception('No authentication token found');
+      }
 
-  void updateUser({
-    String? firstName,
-    String? lastName,
-    String? email,
-    String? phoneNumber,
-    String? country,
-    String? birthDate,
-    List<String>? sports,
-    List<String>? locations,
-    String? profileImageUrl,
-  }) {
-    _currentUser = _currentUser.copyWith(
-      firstName: firstName,
-      lastName: lastName,
-      email: email,
-      phoneNumber: phoneNumber,
-      country: country,
-      birthDate: birthDate,
-      sports: sports,
-      locations: locations,
-      profileImageUrl: profileImageUrl,
-      updatedAt: DateTime.now(),
-    );
-  }
+      final response = await http.get(
+        Uri.parse('$_apiUrl/users/$userId'),
+        headers: {
+          'Content-Type': 'application/json',
+          'c-api-key': token,
+        },
+      );
 
-  void updateStats({
-    Map<String, dynamic>? rating,
-    int? matchesPlayed,
-  }) {
-    _currentUser = _currentUser.copyWith(
-      rating: rating,
-      matchesPlayed: matchesPlayed,
-      updatedAt: DateTime.now(),
-    );
-  }
-
-  void addSport(String sport) {
-    if (!_currentUser.hasSport(sport)) {
-      final updatedSports = List<String>.from(_currentUser.sports)..add(sport);
-      updateUser(sports: updatedSports);
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('HTTP error! status: ${response.statusCode}');
+      }
+    } catch (error) {
+      _logger.severe('Failed to fetch user profile: $error');
+      rethrow;
     }
   }
 
-  void removeSport(String sport) {
-    final updatedSports = List<String>.from(_currentUser.sports)..remove(sport);
-    updateUser(sports: updatedSports);
-  }
+  Future<bool> updateUser(String userId, Map<String, dynamic> userData) async {
+    try {
+      final token = await _secureStore.getToken();
+      if (token == null) {
+        throw Exception('No authentication token found');
+      }
 
+      final response = await http.put(
+        Uri.parse('$_apiUrl/users/$userId'),
+        headers: {
+          'Content-Type': 'application/json',
+          'c-api-key': token,
+        },
+        body: jsonEncode(userData),
+      );
 
-  void addLocation(String location) {
-    if (!_currentUser.hasLocation(location)) {
-      final updatedLocations = List<String>.from(_currentUser.locations)..add(location);
-      updateUser(locations: updatedLocations);
+      if (response.statusCode == 200) {
+        return true;
+      } else {
+        final errorBody = response.body.isNotEmpty ? jsonDecode(response.body) : {};
+        throw Exception('Failed to update user: ${response.statusCode} - $errorBody');
+      }
+    } catch (error) {
+      _logger.severe('Failed to update user: $error');
+      rethrow;
     }
   }
 
-  void removeLocation(String location) {
-    final updatedLocations = List<String>.from(_currentUser.locations)..remove(location);
-    updateUser(locations: updatedLocations);
+  Future<Map<String, dynamic>> updateUserImage(String userId, String base64Img) async {
+    try {
+      final token = await _secureStore.getToken();
+      if (token == null) {
+        throw Exception('No authentication token found');
+      }
+
+      // Step 1: Get presigned URL
+      final urlResponse = await http.put(
+        Uri.parse('$_apiUrl/users/$userId/image'),
+        headers: {
+          'Content-Type': 'application/json',
+          'c-api-key': token,
+        },
+      );
+
+      if (urlResponse.statusCode != 200) {
+        return {
+          'status': urlResponse.statusCode,
+          'message': 'Failed to upload user image',
+        };
+      }
+
+      final presignedUrl = jsonDecode(urlResponse.body);
+
+      // Step 2: Upload image to presigned URL
+      final bytes = base64Decode(base64Img);
+      final uploadResponse = await http.put(
+        Uri.parse(presignedUrl),
+        body: bytes,
+        headers: {
+          'Content-Type': '',
+        },
+      );
+
+      return {
+        'status': uploadResponse.statusCode,
+        'message': uploadResponse.statusCode == 200
+            ? 'Image update successful'
+            : 'Failed to upload user image',
+      };
+    } catch (error) {
+      _logger.severe('Failed to upload user image: $error');
+      rethrow;
+    }
   }
 
-  // login (simulado)
-  bool login(String email, String password) {
-    // TODO auth
-    return email.isNotEmpty && password.isNotEmpty;
+  Future<Map<String, dynamic>> updatePhoneNumber(String userId, String phoneNumber) async {
+    try {
+      final token = await _secureStore.getToken();
+      if (token == null) {
+        throw Exception('No authentication token found');
+      }
+
+      final response = await http.put(
+        Uri.parse('$_apiUrl/users/$userId'),
+        headers: {
+          'Content-Type': 'application/json',
+          'c-api-key': token,
+        },
+        body: jsonEncode({'phoneNumber': phoneNumber}),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('HTTP error! status: ${response.statusCode}');
+      }
+    } catch (error) {
+      _logger.severe('Failed to update phone number: $error');
+      rethrow;
+    }
   }
 
-  void logout() {
-    _currentUser = User.defaultUser();
-  }
+  Future<Map<String, dynamic>> fetchUserImage(String userId) async {
+    try {
+      final token = await _secureStore.getToken();
+      if (token == null) {
+        throw Exception('No authentication token found');
+      }
 
-  void resetUser() {
-    _currentUser = User.defaultUser();
-  }
+      // Step 1: Get presigned URL
+      final urlResponse = await http.get(
+        Uri.parse('$_apiUrl/users/$userId/image'),
+        headers: {
+          'Content-Type': 'application/json',
+          'c-api-key': token,
+        },
+      );
 
-  //para verificar si el usuario está logueado (simulado)
-  bool get isLoggedIn => _currentUser.id != 'default_user' || _currentUser.isComplete;
+      if (urlResponse.statusCode != 200) {
+        return {
+          'status': urlResponse.statusCode,
+          'message': 'Failed to fetch user image',
+        };
+      }
+
+      final presignedUrl = jsonDecode(urlResponse.body);
+
+      // Step 2: Fetch image from presigned URL
+      final imageResponse = await http.get(Uri.parse(presignedUrl));
+
+      if (imageResponse.statusCode == 200) {
+        final base64Image = base64Encode(imageResponse.bodyBytes);
+        return {
+          'status': imageResponse.statusCode,
+          'imageUrl': base64Image.isNotEmpty ? 'data:image/png;base64,$base64Image' : null,
+        };
+      }
+
+      return {
+        'status': imageResponse.statusCode,
+        'message': 'Failed to fetch user image',
+      };
+    } catch (error) {
+      _logger.severe('Failed to fetch user image: $error');
+      rethrow;
+    }
+  }
 
   // Deportes disponibles
   static const List<String> availableSports = [

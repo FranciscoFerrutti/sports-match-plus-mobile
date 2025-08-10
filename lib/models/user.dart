@@ -7,20 +7,13 @@ class User {
   final String phoneNumber;
   final String country;
   final String birthDate;
-  /*
-"rating": {
-  "rate": 0,
-	"count": 0
-}
-now comes the rating. Make it a Map with rate and count
-   */
   final Map<String, dynamic> rating; // Changed to Map for rate and count
   final int matchesPlayed;
   final List<String> sports;
   final List<String> locations;
   final String? profileImageUrl;
-  final DateTime createdAt;
-  final DateTime updatedAt;
+  //final DateTime createdAt;
+  //final DateTime updatedAt;
 
   User({
     required this.id,
@@ -35,29 +28,9 @@ now comes the rating. Make it a Map with rate and count
     this.sports = const [],
     this.locations = const [],
     this.profileImageUrl,
-    required this.createdAt,
-    required this.updatedAt,
+    //required this.createdAt,
+    //required this.updatedAt,
   });
-
-  // Constructor para crear un usuario por defecto
-  factory User.defaultUser() {
-    final now = DateTime.now();
-    return User(
-      id: 'default_user',
-      firstName: 'Ignacio',
-      lastName: 'Bruzone',
-      email: 'mimimi@mail.com',
-      phoneNumber: '+54 11 12341234',
-      country: 'Argentina',
-      birthDate: '12/12/2002',
-      rating: {'rate': 0.0, 'count': 0},
-      matchesPlayed: 0,
-      sports: [],
-      locations: [],
-      createdAt: now,
-      updatedAt: now,
-    );
-  }
 
 
   User copyWith({
@@ -73,8 +46,8 @@ now comes the rating. Make it a Map with rate and count
     List<String>? sports,
     List<String>? locations,
     String? profileImageUrl,
-    DateTime? createdAt,
-    DateTime? updatedAt,
+    //DateTime? createdAt,
+    //DateTime? updatedAt,
   }) {
     return User(
       id: id ?? this.id,
@@ -89,8 +62,8 @@ now comes the rating. Make it a Map with rate and count
       sports: sports ?? List.from(this.sports),
       locations: locations ?? List.from(this.locations),
       profileImageUrl: profileImageUrl ?? this.profileImageUrl,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
+      //createdAt: createdAt ?? this.createdAt,
+      //updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -109,8 +82,8 @@ now comes the rating. Make it a Map with rate and count
       'sports': sports,
       'locations': locations,
       'profileImageUrl': profileImageUrl,
-      'createdAt': createdAt.toIso8601String(),
-      'updatedAt': updatedAt.toIso8601String(),
+      //'createdAt': createdAt.toIso8601String(),
+      //'updatedAt': updatedAt.toIso8601String(),
     };
   }
 
@@ -131,8 +104,8 @@ now comes the rating. Make it a Map with rate and count
       sports: List<String>.from(map['sports'] ?? []),
       locations: List<String>.from(map['locations'] ?? []),
       profileImageUrl: map['profileImageUrl'],
-      createdAt: DateTime.parse(map['createdAt'] ?? DateTime.now().toIso8601String()),
-      updatedAt: DateTime.parse(map['updatedAt'] ?? DateTime.now().toIso8601String()),
+      //createdAt: DateTime.parse(map['createdAt'] ?? DateTime.now().toIso8601String()),
+      //updatedAt: DateTime.parse(map['updatedAt'] ?? DateTime.now().toIso8601String()),
     );
   }
 
@@ -207,8 +180,8 @@ now comes the rating. Make it a Map with rate and count
       sports: List<String>.from(json['sports'] ?? []),
       locations: List<String>.from(json['locations'] ?? []),
       profileImageUrl: json['profileImageUrl'],
-      createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toIso8601String()),
-      updatedAt: DateTime.parse(json['updatedAt'] ?? DateTime.now().toIso8601String()),
+      //createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toIso8601String()),
+      //updatedAt: DateTime.parse(json['updatedAt'] ?? DateTime.now().toIso8601String()),
     );
   }
 
@@ -226,8 +199,8 @@ now comes the rating. Make it a Map with rate and count
       'sports': sports,
       'locations': locations,
       'profileImageUrl': profileImageUrl,
-      'createdAt': createdAt.toIso8601String(),
-      'updatedAt': updatedAt.toIso8601String(),
+      //'createdAt': createdAt.toIso8601String(),
+      //'updatedAt': updatedAt.toIso8601String(),
     };
   }
 
