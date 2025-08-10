@@ -9,15 +9,15 @@ class AuthProvider with ChangeNotifier {
 
   bool _isLoading = false;
   String? _errorMessage;
-  User? _user;
+  int _userId = 0;
   String? _token;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
-  User? get user => _user;
+  int get userId => _userId;
   String? get token => _token;
 
-  bool get isAuthenticated => _token != null && _user != null;
+  bool get isAuthenticated => _token != null && _userId != null;
 
   AuthProvider() {
     _loadAuthData();
@@ -29,14 +29,14 @@ class AuthProvider with ChangeNotifier {
 
     try {
       final maybeToken = await _secureStore.getToken();
-      final maybeUser = await _secureStore.retrieve();
+      final maybeUserId = await _secureStore.retrieve();
 
-      if (maybeToken != null && maybeUser != null) {
+      if (maybeToken != null && maybeUserId != null) {
         _token = maybeToken;
-        _user = maybeUser;
+        _userId = maybeUserId;
       } else {
         _token = null;
-        _user = null;
+        _userId = 0;
       }
 
     } catch (e) {
@@ -81,11 +81,11 @@ class AuthProvider with ChangeNotifier {
 
     if (res['success'] == true) {
       _token = res['token'];
-      _user = res['user'];
+      _userId = res['user']?['id'] ?? 0;
 
       // Save to SecureStore
       await _secureStore.saveTokens(token: _token!);
-      await _secureStore.save(_user!);
+      await _secureStore.save(_userId);
 
       notifyListeners();
       return true;
@@ -97,12 +97,16 @@ class AuthProvider with ChangeNotifier {
   }
 
   Future<void> logout() async {
-    _user = null;
+    _isLoading = true;
+
+    _userId = 0;
     _token = null;
 
     // Clear SecureStore
     await _secureStore.clear();
     await _secureStore.delete();
+
+    _isLoading = false;
 
     notifyListeners();
   }

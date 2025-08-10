@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/services/event_service.dart';
 
-class EventDetailsProvider with ChangeNotifier {
+class EventProvider with ChangeNotifier {
   final EventService _eventService = EventService();
 
   bool _isLoading = false;
