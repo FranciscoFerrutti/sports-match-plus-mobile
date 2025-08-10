@@ -38,7 +38,7 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
         createdAt: DateTime.now(),
       );
 
-      _eventService.addEvent(event);
+      //_eventService.createEvent(event); FIXME
     }
 
     showDialog(

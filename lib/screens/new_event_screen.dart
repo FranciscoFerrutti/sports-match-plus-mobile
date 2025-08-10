@@ -97,7 +97,7 @@ class _NewEventScreenState extends State<NewEventScreen> {
       createdAt: DateTime.now(),
     );
 
-    _eventService.addEvent(event);
+    //_eventService.createEvent(event); FIXME
 
     _showSuccessDialog(
       title: '¡Evento Creado!',

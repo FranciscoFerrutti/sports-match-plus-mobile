@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:sportsmatch_plus/models/user.dart';
 import 'package:sportsmatch_plus/providers/auth_provider.dart';
 import 'package:sportsmatch_plus/providers/event_list_provider.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
@@ -21,7 +22,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().user;
+    final user = User(
+      id: '123',
+      email: 'abc@abc.com',
+      birthDate: '2000-01-01',
+      country: 'País de Ejemplo',
+      firstName: 'Usuario',
+      lastName: 'Prueba',
+      phoneNumber: '1234567890',
+      locations: ['Ciudad de Ejemplo'],
+      matchesPlayed: 10,
+      profileImageUrl: 'https://example.com/profile.jpg',
+      rating: {'rate': 4.5, 'count': 20},
+    );
+    //context.watch<AuthProvider>().user;
     final events = context.watch<EventListProvider>().events;
     return ChangeNotifierProvider(
       create: (_) => EventListProvider()..loadEvents(user?.id ?? '', queryString: null),
@@ -103,7 +117,20 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().user;
+    final user = User(
+      id: '123',
+      email: 'abc@abc.com',
+      birthDate: '2000-01-01',
+      country: 'País de Ejemplo',
+      firstName: 'Usuario',
+      lastName: 'Prueba',
+      phoneNumber: '1234567890',
+      locations: ['Ciudad de Ejemplo'],
+      matchesPlayed: 10,
+      profileImageUrl: 'https://example.com/profile.jpg',
+      rating: {'rate': 4.5, 'count': 20},
+    );
+        //context.watch<AuthProvider>().user;
     final events = context.watch<EventListProvider>().events;
     return ChangeNotifierProvider(
       create: (_) => EventListProvider()..loadEvents(user?.id ?? '', queryString: null),

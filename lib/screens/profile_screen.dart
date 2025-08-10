@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:sportsmatch_plus/models/user.dart';
+import 'package:sportsmatch_plus/providers/auth_provider.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/empty_state.dart';
 import 'package:sportsmatch_plus/screens/edit_profile_screen.dart';
@@ -80,7 +83,7 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
           ElevatedButton(
             onPressed: () {
               Navigator.of(context).pop();
-              _userService.logout();
+              //_userService.logout(); FIXME
               Navigator.of(context).pushNamedAndRemoveUntil(
                 '/login',
                     (route) => false,
@@ -99,7 +102,28 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
 
   @override
   Widget build(BuildContext context) {
-    final user = _userService.currentUser;
+    final authProvider = context.watch<AuthProvider>();
+    final user =User(
+      id: '123',
+      email: 'abc@abc.com',
+      birthDate: '2000-01-01',
+      country: 'País de Ejemplo',
+      firstName: 'Usuario',
+      lastName: 'Prueba',
+      phoneNumber: '1234567890',
+      locations: ['Ciudad de Ejemplo'],
+      matchesPlayed: 10,
+      profileImageUrl: 'https://example.com/profile.jpg',
+      rating: {'rate': 4.5, 'count': 20},
+    );
+    //authProvider.user;
+
+    if (user == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+      });
+      return const SizedBox.shrink();
+    }
 
     return Scaffold(
       appBar: CustomAppBar(
