@@ -1,20 +1,22 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:logging/logging.dart';
 import 'package:sportsmatch_plus/models/event.dart';
-import 'package:sportsmatch_plus/models/user.dart';
-import 'package:sportsmatch_plus/constants/event_status.dart';
-import 'package:sportsmatch_plus/constants/expertise.dart';
+import 'package:sportsmatch_plus/stores/secure_store.dart';
 
 class EventService {
   final Logger _logger = Logger('EventService');
   final String? _apiUrl = dotenv.env['API_URL'];
+  final SecureStore _secureStore = SecureStore();
 
   Future<String?> _getToken() async {
-    // TODO: Reemplazar esto con un servicio seguro para obtener el token
-    return null;
+    final token = await _secureStore.getToken();
+    if (token == null || token.isEmpty) {
+      _logger.severe('Authentication token is null or empty');
+      return null;
+    }
+    return token;
   }
 
   Future<http.Response?> _authenticatedFetch(String endpoint, {
@@ -29,7 +31,7 @@ class EventService {
     }
 
     final url = Uri.parse('$_apiUrl$endpoint');
-    final response = await http.Request(method, url)
+    final response = http.Request(method, url)
       ..headers.addAll({
         'C-api-key': token,
         'Content-Type': 'application/json',
@@ -76,6 +78,18 @@ class EventService {
       _logger.severe('Failed to decode JSON: $e');
       throw Exception('Failed to decode event data');
     }
+  }
+
+  Future<bool> createEvent(Event event) async {
+    final endpoint = '/events';
+    final response = await _authenticatedFetch(endpoint, method: 'POST', body: event.toJson());
+
+    if (response == null || response.statusCode >= 400) {
+      _logger.severe('Error creating event: ${response?.statusCode}');
+      return false;
+    }
+
+    return true;
   }
 
 // TODO: Implementar otros métodos migrados siguiendo el mismo patrón...

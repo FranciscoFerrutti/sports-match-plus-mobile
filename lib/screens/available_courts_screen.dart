@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:sportsmatch_plus/providers/event_provider.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/models/event.dart';
-import 'package:sportsmatch_plus/services/event_service.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
 class AvailableCourtsScreen extends StatefulWidget {
@@ -17,7 +17,16 @@ class AvailableCourtsScreen extends StatefulWidget {
 }
 
 class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
-  final EventService _eventService = EventService();
+  final EventProvider _eventProvider = EventProvider();
+  bool _isLoading = false;
+
+  void _setLoading(bool value) {
+    if (mounted) {
+      setState(() {
+        _isLoading = value;
+      });
+    }
+  }
 
   void _bookCourt(String courtName, String price) {
     if (widget.eventData != null) {
@@ -38,6 +47,9 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
         createdAt: DateTime.now(),
       );
 
+      _setLoading(true);
+      _eventProvider.createEvent(event);
+      _setLoading(false);
       //_eventService.createEvent(event); FIXME
     }
 
@@ -91,6 +103,14 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
         );
       },
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Aquí podrías cargar datos iniciales si es necesario
+    // Por ejemplo, cargar las canchas disponibles desde un servicio
+    // _eventProvider.loadAvailableCourts();
   }
 
   @override

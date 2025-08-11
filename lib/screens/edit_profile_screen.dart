@@ -15,9 +15,8 @@ class EditProfileScreen extends StatefulWidget {
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
-  final UserProvider _userProvider = UserProvider();
-  final AuthProvider _authProvider = AuthProvider();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  bool _isLoading = false;
 
   late TextEditingController _firstNameController;
   late TextEditingController _lastNameController;
@@ -30,27 +29,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
-
-    // get the user here. Use the AuthProvider to get the current user
-    // if the user is not logged in, redirect to login screen
-    final user = User(
-      id: _authProvider.userId.toString(),
-      firstName: '',
-      lastName: '',
-      email: '',
-      phoneNumber: '',
-      country: 'Argentina', // Default country, can be changed later
-      birthDate: '', // Placeholder, implement date picker if needed
-      rating: {'rate': 0.0, 'count': 0},
-      matchesPlayed: 0,
-      sports: [],
-      locations: [],
-      profileImageUrl: null, // Placeholder, implement image picker if needed
-    );
-    if (user == null) {
-      Navigator.of(context).pushNamed('/login');
-      return;
-    }
+    _init();
+    User user = context.read<UserProvider>().user!;
 
     _firstNameController = TextEditingController(text: user.firstName);
     _lastNameController = TextEditingController(text: user.lastName);
@@ -59,6 +39,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _selectedCountry = user.country;
     _selectedSports = List.from(user.sports);
     _selectedLocations = List.from(user.locations);
+  }
+
+  void _setLoading(bool value) {
+    if (mounted) {
+      setState(() {
+        _isLoading = value;
+      });
+    }
+  }
+
+  Future<void> _init() async {
+    final authProvider = context.read<AuthProvider>();
+
+    // Load user data if already authenticated
+    if (authProvider.userId != 0 && authProvider.token != null) {
+      _setLoading(true);
+      await context.read<UserProvider>().loadUser(authProvider.userId.toString());
+      _setLoading(false);
+      return;
+    }
+
+    Navigator.of(context).pushNamed('/login');
   }
 
   @override
@@ -70,11 +72,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
-  void _saveProfile() {/*
+  void _saveProfile() {
     if (_formKey.currentState!.validate()) {
-      _userService.updateUser(
-        // TODO: Update the user with the new data
-        // consider implementing GoRouter before this
+      context.read<UserProvider>().updateUserProfile(
+        context.read<AuthProvider>().userId.toString(),
+        {
+          'firstName': _firstNameController.text,
+          'lastName': _lastNameController.text,
+          'email': _emailController.text,
+          'phoneNumber': _phoneController.text,
+          'country': _selectedCountry,
+          'sports': _selectedSports,
+          'locations': _selectedLocations,
+        },
       );
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -86,25 +96,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       );
 
       Navigator.of(context).pop();
-    }*/
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final user = User(
-      id: "0",
-      firstName: _firstNameController.text,
-      lastName: _lastNameController.text,
-      email: _emailController.text,
-      phoneNumber: _phoneController.text,
-      country: _selectedCountry,
-      birthDate: '', // Placeholder, implement date picker if needed
-      rating: {'rate': 0.0, 'count': 0},
-      matchesPlayed: 0,
-      sports: _selectedSports,
-      locations: _selectedLocations,
-      profileImageUrl: null, // Placeholder, implement image picker if needed
-    );
+    final user = context.watch<UserProvider>().user!;
 
     return Scaffold(
       backgroundColor: Colors.grey[100],

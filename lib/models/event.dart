@@ -50,6 +50,25 @@ class Event {
     );
   }
 
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'sport': sport,
+      'level': level,
+      'location': location,
+      'date': date,
+      'time': time,
+      'missingPlayers': missingPlayers,
+      'duration': duration,
+      'comments': comments,
+      'creatorName': creatorName,
+      'hasCourt': hasCourt,
+      'courtName': courtName,
+      'courtPrice': courtPrice,
+      'createdAt': createdAt.toIso8601String(),
+    };
+  }
+
   Map<String, dynamic> toMap() {
     return {
       'id': id,

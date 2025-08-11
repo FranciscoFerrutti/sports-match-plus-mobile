@@ -25,7 +25,7 @@ class EventCard extends StatelessWidget {
         onTap: () {
           Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (context) => EventDetailScreen(event: event),
+              builder: (context) => EventDetailScreen(eventId: event.id,),
             ),
           );
         },

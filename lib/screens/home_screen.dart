@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:sportsmatch_plus/models/user.dart';
 import 'package:sportsmatch_plus/providers/auth_provider.dart';
 import 'package:sportsmatch_plus/providers/event_list_provider.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
@@ -20,25 +19,23 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
 
+
+  @override
+  void initState() {
+    super.initState();
+    _init();
+  }
+
+  void _init() {
+
+  }
+
   @override
   Widget build(BuildContext context) {
-    final user = User(
-      id: '123',
-      email: 'abc@abc.com',
-      birthDate: '2000-01-01',
-      country: 'País de Ejemplo',
-      firstName: 'Usuario',
-      lastName: 'Prueba',
-      phoneNumber: '1234567890',
-      locations: ['Ciudad de Ejemplo'],
-      matchesPlayed: 10,
-      profileImageUrl: 'https://example.com/profile.jpg',
-      rating: {'rate': 4.5, 'count': 20},
-    );
-    //context.watch<AuthProvider>().user;
+    final userId = context.watch<AuthProvider>().userId;
     final events = context.watch<EventListProvider>().events;
     return ChangeNotifierProvider(
-      create: (_) => EventListProvider()..loadEvents(user?.id ?? '', queryString: null),
+      create: (_) => EventListProvider()..loadEvents(userId.toString(), queryString: null),
       child: Scaffold(
         appBar: CustomAppBar(
           title: 'Inicio',
@@ -117,23 +114,10 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
 
   @override
   Widget build(BuildContext context) {
-    final user = User(
-      id: '123',
-      email: 'abc@abc.com',
-      birthDate: '2000-01-01',
-      country: 'País de Ejemplo',
-      firstName: 'Usuario',
-      lastName: 'Prueba',
-      phoneNumber: '1234567890',
-      locations: ['Ciudad de Ejemplo'],
-      matchesPlayed: 10,
-      profileImageUrl: 'https://example.com/profile.jpg',
-      rating: {'rate': 4.5, 'count': 20},
-    );
-        //context.watch<AuthProvider>().user;
+    final userId = context.watch<AuthProvider>().userId;
     final events = context.watch<EventListProvider>().events;
     return ChangeNotifierProvider(
-      create: (_) => EventListProvider()..loadEvents(user?.id ?? '', queryString: null),
+      create: (_) => EventListProvider()..loadEvents(userId.toString(), queryString: null),
       child: Scaffold(
         appBar: CustomAppBar(
           title: 'Inicio',

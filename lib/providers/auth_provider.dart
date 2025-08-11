@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/services/auth_service.dart';
-import 'package:sportsmatch_plus/models/user.dart';
 import 'package:sportsmatch_plus/stores/secure_store.dart';
 
 class AuthProvider with ChangeNotifier {
@@ -17,7 +16,7 @@ class AuthProvider with ChangeNotifier {
   int get userId => _userId;
   String? get token => _token;
 
-  bool get isAuthenticated => _token != null && _userId != null;
+  bool get isAuthenticated => _token != null && _userId != 0;
 
   AuthProvider() {
     _loadAuthData();

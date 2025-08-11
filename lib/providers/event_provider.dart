@@ -28,4 +28,25 @@ class EventProvider with ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<bool> createEvent(Event event) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      bool success = await _eventService.createEvent(event);
+      if (success) {
+        _event = event; // Update the current event with the newly created one
+      }
+      return success;
+    } catch (e) {
+      _errorMessage = 'Error creando el evento';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
 }

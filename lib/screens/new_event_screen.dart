@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:sportsmatch_plus/providers/event_provider.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/custom_dropdown.dart';
 import 'package:sportsmatch_plus/screens/available_courts_screen.dart';
 import 'package:sportsmatch_plus/models/event.dart';
-import 'package:sportsmatch_plus/services/event_service.dart';
 
 import '../theme/app_colors.dart';
 
@@ -28,7 +29,15 @@ class _NewEventScreenState extends State<NewEventScreen> {
   final List<String> _levels = ['Principiante', 'Intermedio', 'Avanzado'];
   final List<String> _locations = ['Buenos Aires', 'Córdoba', 'Rosario'];
 
-  final EventService _eventService = EventService();
+  bool _isLoading = false;
+
+  void _setLoading(bool value) {
+    if (mounted) {
+      setState(() {
+        _isLoading = value;
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -79,7 +88,7 @@ class _NewEventScreenState extends State<NewEventScreen> {
     );
   }
 
-  void _createEventWithoutCourt() {
+  Future<void> _createEventWithoutCourt() async {
     if (!_validateForm()) return;
 
     final event = Event(
@@ -97,7 +106,9 @@ class _NewEventScreenState extends State<NewEventScreen> {
       createdAt: DateTime.now(),
     );
 
-    //_eventService.createEvent(event); FIXME
+    _setLoading(true);
+    await context.read<EventProvider>().createEvent(event);
+    _setLoading(false);
 
     _showSuccessDialog(
       title: '¡Evento Creado!',
@@ -172,235 +183,238 @@ class _NewEventScreenState extends State<NewEventScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: const CustomAppBar(
-        title: 'Nuevo Evento',
-        showBackButton: true,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: CustomDropdown(
-                    label: 'Deporte',
-                    hint: 'Deporte', // Texto más corto
-                    value: _selectedSport,
-                    items: _sports,
-                    onChanged: (value) {
-                      setState(() {
-                        _selectedSport = value;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: CustomDropdown(
-                    label: 'Nivel',
-                    hint: 'Nivel', // Texto más corto
-                    value: _selectedLevel,
-                    items: _levels,
-                    onChanged: (value) {
-                      setState(() {
-                        _selectedLevel = value;
-                      });
-                    },
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-
-            CustomDropdown(
-              label: 'Lugar',
-              hint: 'Seleccione Lugar',
-              value: _selectedLocation,
-              items: _locations,
-              onChanged: (value) {
-                setState(() {
-                  _selectedLocation = value;
-                });
-              },
-            ),
-            const SizedBox(height: 24),
-
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Fecha',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _dateController,
-                        decoration: InputDecoration(
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          suffixIcon: const Icon(Icons.calendar_today),
-                        ),
-                        readOnly: true,
-                        onTap: () async {
-                          final date = await showDatePicker(
-                            context: context,
-                            initialDate: DateTime.now(),
-                            firstDate: DateTime.now(),
-                            lastDate: DateTime.now().add(const Duration(days: 365)),
-                          );
-                          if (date != null) {
-                            _dateController.text = '${date.day}/${date.month}/${date.year}';
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Hora',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _timeController,
-                        decoration: InputDecoration(
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          suffixIcon: const Icon(Icons.access_time),
-                        ),
-                        readOnly: true,
-                        onTap: () async {
-                          final time = await showTimePicker(
-                            context: context,
-                            initialTime: TimeOfDay.now(),
-                          );
-                          if (time != null) {
-                            _timeController.text = '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-
-            const Text(
-              'Faltan',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildNumberChip(1),
-                _buildNumberChip(2),
-                _buildNumberChip(3),
-                _buildPlusChip(),
-              ],
-            ),
-            const SizedBox(height: 24),
-
-            const Text(
-              'Duración de preferencia (min)',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildDurationChip(60),
-                _buildDurationChip(90),
-                _buildDurationChip(120),
-              ],
-            ),
-            const SizedBox(height: 24),
-
-            TextFormField(
-              controller: _commentsController,
-              maxLines: 4,
-              decoration: InputDecoration(
-                hintText: 'Comentarios (opcional)',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                contentPadding: const EdgeInsets.all(16),
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: _createEventWithoutCourt,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF3F51B5),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    child: const Text('Crear sin cancha'),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: _searchCourts,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF3F51B5),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    child: const Text('Buscar canchas'),
-                  ),
-                ),
-              ],
-            ),
-          ],
+    return ChangeNotifierProvider(
+      create: (_) => EventProvider(),
+      child: Scaffold(
+        appBar: const CustomAppBar(
+          title: 'Nuevo Evento',
+          showBackButton: true,
         ),
-      ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: CustomDropdown(
+                      label: 'Deporte',
+                      hint: 'Deporte', // Texto más corto
+                      value: _selectedSport,
+                      items: _sports,
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedSport = value;
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: CustomDropdown(
+                      label: 'Nivel',
+                      hint: 'Nivel', // Texto más corto
+                      value: _selectedLevel,
+                      items: _levels,
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedLevel = value;
+                        });
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              CustomDropdown(
+                label: 'Lugar',
+                hint: 'Seleccione Lugar',
+                value: _selectedLocation,
+                items: _locations,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedLocation = value;
+                  });
+                },
+              ),
+              const SizedBox(height: 24),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Fecha',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _dateController,
+                          decoration: InputDecoration(
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            suffixIcon: const Icon(Icons.calendar_today),
+                          ),
+                          readOnly: true,
+                          onTap: () async {
+                            final date = await showDatePicker(
+                              context: context,
+                              initialDate: DateTime.now(),
+                              firstDate: DateTime.now(),
+                              lastDate: DateTime.now().add(const Duration(days: 365)),
+                            );
+                            if (date != null) {
+                              _dateController.text = '${date.day}/${date.month}/${date.year}';
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Hora',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _timeController,
+                          decoration: InputDecoration(
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            suffixIcon: const Icon(Icons.access_time),
+                          ),
+                          readOnly: true,
+                          onTap: () async {
+                            final time = await showTimePicker(
+                              context: context,
+                              initialTime: TimeOfDay.now(),
+                            );
+                            if (time != null) {
+                              _timeController.text = '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              const Text(
+                'Faltan',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildNumberChip(1),
+                  _buildNumberChip(2),
+                  _buildNumberChip(3),
+                  _buildPlusChip(),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              const Text(
+                'Duración de preferencia (min)',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildDurationChip(60),
+                  _buildDurationChip(90),
+                  _buildDurationChip(120),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              TextFormField(
+                controller: _commentsController,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  hintText: 'Comentarios (opcional)',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  contentPadding: const EdgeInsets.all(16),
+                ),
+              ),
+              const SizedBox(height: 32),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: _createEventWithoutCourt,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF3F51B5),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const Text('Crear sin cancha'),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: _searchCourts,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF3F51B5),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const Text('Buscar canchas'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      )
     );
   }
 
