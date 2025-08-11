@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:sportsmatch_plus/constants/route_names.dart';
 import 'package:sportsmatch_plus/providers/auth_provider.dart';
-import 'package:sportsmatch_plus/screens/home_screen.dart';
-import 'package:sportsmatch_plus/screens/register_screen.dart';
 import 'package:sportsmatch_plus/widgets/full_height_form.dart';
 import 'package:sportsmatch_plus/widgets/full_width.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
@@ -48,9 +48,7 @@ class _LoginScreenState extends State<LoginScreen> {
             backgroundColor: AppColors.successDark,
           ),
         );
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const HomeScreen()),
-        );
+        context.goNamed(RouteNames.home);
       }
     } else {
       _logger.warning('Error al iniciar sesión: ${authProvider.errorMessage}');
@@ -154,11 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: _isLoading
                       ? null
                       : () {
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(
-                        builder: (context) => const RegisterScreen(),
-                      ),
-                    );
+                    context.goNamed(RouteNames.register);
                   },
                   child: const Text('¿Todavía no tenés cuenta?'),
                 ),

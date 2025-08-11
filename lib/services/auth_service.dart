@@ -81,7 +81,7 @@ class AuthService {
       return {
         'success': true,
         'token': token,
-        'user': user,
+        'user': userJson,
       };
     } catch (error, stacktrace) {
       _logger.severe('Login failed', error, stacktrace);

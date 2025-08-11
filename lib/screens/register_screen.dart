@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sportsmatch_plus/constants/route_names.dart';
 import 'package:sportsmatch_plus/screens/login_screen.dart';
 import 'package:sportsmatch_plus/widgets/date_form_field.dart';
 import 'package:sportsmatch_plus/widgets/full_height_form.dart';
@@ -71,9 +73,7 @@ class _RegisterFormState extends State<_RegisterForm> {
               backgroundColor: AppColors.successDark,
             ),
           );
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (context) => const LoginScreen()),
-          );
+          context.goNamed(RouteNames.login);
         }
       } else {
         _logger.warning('Error al registrar usuario: ${result['message']}');
@@ -145,8 +145,27 @@ class _RegisterFormState extends State<_RegisterForm> {
     if (value == null || value.isEmpty) {
       return 'Por favor ingresa una contraseña';
     }
-    if (value.length < 6) {
-      return 'La contraseña debe tener al menos 6 caracteres';
+
+    final errors = <String>[];
+
+    if (value.length < 8) {
+      errors.add('Debe tener al menos 8 caracteres.');
+    }
+    if (!RegExp(r'[a-z]').hasMatch(value)) {
+      errors.add('Debe incluir al menos una letra minúscula.');
+    }
+    if (!RegExp(r'[A-Z]').hasMatch(value)) {
+      errors.add('Debe incluir al menos una letra mayúscula.');
+    }
+    if (!RegExp(r'\d').hasMatch(value)) {
+      errors.add('Debe incluir al menos un número.');
+    }
+    if (!RegExp(r'\W').hasMatch(value)) {
+      errors.add('Debe incluir al menos un símbolo o espacio.');
+    }
+
+    if (errors.isNotEmpty) {
+      return errors.join('\n');
     }
     return null;
   }
@@ -251,11 +270,7 @@ class _RegisterFormState extends State<_RegisterForm> {
                 onPressed: _isLoading
                     ? null
                     : () {
-                  Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(
-                      builder: (context) => const LoginScreen(),
-                    ),
-                  );
+                  context.goNamed(RouteNames.login);
                 },
                 child: const Text('¿Ya tenés cuenta?'),
               ),

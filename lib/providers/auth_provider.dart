@@ -32,7 +32,7 @@ class AuthProvider with ChangeNotifier {
 
       if (maybeToken != null && maybeUserId != null) {
         _token = maybeToken;
-        _userId = maybeUserId;
+        _userId = int.tryParse(maybeUserId) ?? 0;
       } else {
         _token = null;
         _userId = 0;
@@ -80,11 +80,11 @@ class AuthProvider with ChangeNotifier {
 
     if (res['success'] == true) {
       _token = res['token'];
-      _userId = res['user']?['id'] ?? 0;
+      _userId = int.tryParse(res['user']['id']) ?? 0;
 
       // Save to SecureStore
       await _secureStore.saveTokens(token: _token!);
-      await _secureStore.save(_userId);
+      await _secureStore.save(_userId.toString());
 
       notifyListeners();
       return true;

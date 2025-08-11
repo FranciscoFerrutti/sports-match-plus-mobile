@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sportsmatch_plus/constants/route_names.dart';
 import 'package:sportsmatch_plus/screens/home_screen.dart';
 import 'package:sportsmatch_plus/screens/my_events_screen.dart';
 import 'package:sportsmatch_plus/screens/profile_screen.dart';
@@ -15,32 +17,29 @@ class AppBottomNavigation extends StatelessWidget {
   });
 
   void _handleNavigation(BuildContext context, int index) {
-    // Si hay un onTap personalizado (como en PageView), úsalo
     if (onTap != null) {
       onTap!(index);
       return;
     }
 
-    // Navegación por defecto para pantallas individuales
-    Widget targetScreen;
+    // Define las rutas según el índice
+    String? targetRoute;
     switch (index) {
       case 0:
-        targetScreen = const HomeScreen();
+        targetRoute = RouteNames.home;
         break;
       case 1:
-        targetScreen = const MyEventsScreen();
+        targetRoute = RouteNames.events;
         break;
       case 2:
-        targetScreen = const ProfileScreen();
+        targetRoute = RouteNames.profile;
         break;
       default:
         return;
     }
 
     if (index != currentIndex) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => targetScreen),
-      );
+      context.goNamed(targetRoute);
     }
   }
 

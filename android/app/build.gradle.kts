@@ -8,7 +8,7 @@ plugins {
 android {
     namespace = "com.example.sportsmatch_plus"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = (project.findProperty("ndkVersion") as String?) ?: flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

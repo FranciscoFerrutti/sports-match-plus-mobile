@@ -30,73 +30,81 @@ class _HomeScreenState extends State<HomeScreen> {
 
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final userId = context.watch<AuthProvider>().userId;
+  Widget _buildHomeContent(BuildContext context) {
     final events = context.watch<EventListProvider>().events;
-    return ChangeNotifierProvider(
-      create: (_) => EventListProvider()..loadEvents(userId.toString(), queryString: null),
-      child: Scaffold(
-        appBar: CustomAppBar(
-          title: 'Inicio',
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.tune, color: Colors.white),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const SearchFiltersScreen(),
-                  ),
-                );
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.add, color: Colors.white),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const NewEventScreen(),
-                  ),
-                ).then((_) {
-                  setState(() {});
-                });
-              },
-            ),
-          ],
-        ),
-        body: events.isEmpty
-            ? const Center(
-          child: EmptyState(
-            message: 'No hay eventos disponibles en este momento.',
-          ),
-        )
-            : RefreshIndicator(
-          onRefresh: () async {
-            setState(() {});
-          },
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            itemCount: events.length,
-            itemBuilder: (context, index) {
-              final event = events[index];
-              return EventCard(
-                event: event,
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Evento: ${event.sport} - ${event.location}'),
-                    ),
-                  );
-                },
+    return Scaffold(
+      appBar: CustomAppBar(
+        title: 'Inicio',
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.tune, color: Colors.white),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const SearchFiltersScreen(),
+                ),
               );
             },
           ),
+          IconButton(
+            icon: const Icon(Icons.add, color: Colors.white),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const NewEventScreen(),
+                ),
+              ).then((_) {
+                setState(() {});
+              });
+            },
+          ),
+        ],
+      ),
+      body: events.isEmpty
+          ? const Center(
+        child: EmptyState(
+          message: 'No hay eventos disponibles en este momento.',
         ),
-        bottomNavigationBar: const AppBottomNavigation(
-          currentIndex: 0,
+      )
+          : RefreshIndicator(
+        onRefresh: () async {
+          setState(() {});
+        },
+        child: ListView.builder(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          itemCount: events.length,
+          itemBuilder: (context, index) {
+            final event = events[index];
+            return EventCard(
+              event: event,
+              onTap: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Evento: ${event.sport} - ${event.location}'),
+                  ),
+                );
+              },
+            );
+          },
         ),
+      ),
+      bottomNavigationBar: const AppBottomNavigation(
+        currentIndex: 0,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final userId = context.watch<AuthProvider>().userId;
+    return ChangeNotifierProvider(
+      create: (_) => EventListProvider()..loadEvents(userId.toString(), queryString: null),
+      child: Builder(
+        builder: (context) {
+          return _buildHomeContent(context);
+        },
       )
     );
   }
@@ -112,70 +120,78 @@ class HomeScreenContent extends StatefulWidget {
 
 class _HomeScreenContentState extends State<HomeScreenContent> {
 
-  @override
-  Widget build(BuildContext context) {
-    final userId = context.watch<AuthProvider>().userId;
+  Widget _buildHomeContent(BuildContext context) {
     final events = context.watch<EventListProvider>().events;
-    return ChangeNotifierProvider(
-      create: (_) => EventListProvider()..loadEvents(userId.toString(), queryString: null),
-      child: Scaffold(
-        appBar: CustomAppBar(
-          title: 'Inicio',
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.tune, color: Colors.white),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const SearchFiltersScreen(),
-                  ),
-                );
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.add, color: Colors.white),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const NewEventScreen(),
-                  ),
-                ).then((_) {
-                  setState(() {});
-                });
-              },
-            ),
-          ],
-        ),
-        body: events.isEmpty
-            ? const Center(
-          child: EmptyState(
-            message: 'No hay eventos disponibles en este momento.',
-          ),
-        )
-            : RefreshIndicator(
-          onRefresh: () async {
-            setState(() {});
-          },
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            itemCount: events.length,
-            itemBuilder: (context, index) {
-              final event = events[index];
-              return EventCard(
-                event: event,
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Evento: ${event.sport} - ${event.location}'),
-                    ),
-                  );
-                },
+    return Scaffold(
+      appBar: CustomAppBar(
+        title: 'Inicio',
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.tune, color: Colors.white),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const SearchFiltersScreen(),
+                ),
               );
             },
           ),
+          IconButton(
+            icon: const Icon(Icons.add, color: Colors.white),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const NewEventScreen(),
+                ),
+              ).then((_) {
+                setState(() {});
+              });
+            },
+          ),
+        ],
+      ),
+      body: events.isEmpty
+          ? const Center(
+        child: EmptyState(
+          message: 'No hay eventos disponibles en este momento.',
         ),
+      )
+          : RefreshIndicator(
+        onRefresh: () async {
+          setState(() {});
+        },
+        child: ListView.builder(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          itemCount: events.length,
+          itemBuilder: (context, index) {
+            final event = events[index];
+            return EventCard(
+              event: event,
+              onTap: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Evento: ${event.sport} - ${event.location}'),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final userId = context.watch<AuthProvider>().userId;
+    return ChangeNotifierProvider(
+      create: (_) => EventListProvider()..loadEvents(userId.toString(), queryString: null),
+      child: Builder(
+        builder: (context) {
+          return _buildHomeContent(context);
+        },
       )
     );
   }

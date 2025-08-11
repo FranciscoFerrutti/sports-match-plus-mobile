@@ -13,7 +13,7 @@ const String tokenKey = 'token';
 const String refreshTokenKey = 'refreshToken';
 
 
-class SecureStore implements AuthStore<int>, TokenStore {
+class SecureStore implements AuthStore<String>, TokenStore {
   static final SecureStore _instance = const SecureStore._();
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
@@ -27,16 +27,16 @@ class SecureStore implements AuthStore<int>, TokenStore {
   }
 
   @override
-  Future<int?> retrieve() async {
+  Future<String?> retrieve() async {
     final userId = await _storage.read(key: userIdKey);
     if (userId != null && userId.isNotEmpty) {
-      return int.tryParse(userId);
+      return userId;
     }
     return null;
   }
 
   @override
-  Future<void> save(int userId) async {
+  Future<void> save(String userId) async {
     await _storage.write(key: userIdKey, value: userId.toString());
   }
 
