@@ -2,12 +2,17 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:logging/logging.dart';
+import 'package:sportsmatch_plus/constants/env_keys.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/stores/secure_store.dart';
 
 class EventService {
+  static final EventService _instance = EventService._internal();
+  factory EventService() => _instance;
+  EventService._internal();
+
   final Logger _logger = Logger('EventService');
-  final String? _apiUrl = dotenv.env['API_URL'];
+  final String? _apiUrl = dotenv.env[EnvKeys.API_URL_KEY];
   final SecureStore _secureStore = SecureStore();
 
   Future<String?> _getToken() async {

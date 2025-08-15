@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:sportsmatch_plus/constants/route_names.dart';
 import 'package:sportsmatch_plus/providers/auth_provider.dart';
 import 'package:sportsmatch_plus/providers/user_provider.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/empty_state.dart';
 import 'package:sportsmatch_plus/screens/edit_profile_screen.dart';
-import 'package:sportsmatch_plus/services/user_service.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
 // Pantalla completa (para navegación directa)
@@ -27,7 +28,6 @@ class ProfileScreenContent extends StatefulWidget {
 }
 
 class _ProfileScreenContentState extends State<ProfileScreenContent> {
-  final UserService _userService = UserService();
 
   void _showProfileMenu(BuildContext context) {
     showModalBottomSheet(
@@ -107,18 +107,28 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
   }
 
   Future<void> _init() async {
-    context.read<UserProvider>().loadUser(context.read<AuthProvider>().userId.toString());
+    AuthProvider authProvider = context.read<AuthProvider>();
+    if (authProvider.userId == 0) {
+      context.goNamed(RouteNames.login);
+      return;
+    }
+
+    UserProvider userProvider = context.read<UserProvider>();
+    await userProvider.loadUser(authProvider.userId.toString());
+
+    if (userProvider.user == null && mounted ) {
+      context.goNamed(RouteNames.login);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final user = context.read<UserProvider>().user;
+    final user = context.watch<UserProvider>().user;
 
     if (user == null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
-      });
-      return const SizedBox.shrink();
+      return const Center(
+        child: CircularProgressIndicator(),
+      );
     }
 
     return Scaffold(

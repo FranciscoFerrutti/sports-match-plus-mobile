@@ -1,7 +1,8 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:sportsmatch_plus/models/user.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:http/http.dart' as http;
+import 'package:sportsmatch_plus/constants/env_keys.dart';
+import 'package:sportsmatch_plus/models/user.dart';
 import 'package:logging/logging.dart';
 
 class AuthService {
@@ -9,6 +10,8 @@ class AuthService {
   static final AuthService _instance = AuthService._internal();
   factory AuthService() => _instance;
   AuthService._internal();
+
+  final String? _apiUrl = dotenv.env[EnvKeys.API_URL_KEY];
 
   String _getBasicToken(String email, String password) {
     final credentials = '$email:$password';
@@ -18,7 +21,7 @@ class AuthService {
   Future<Map<String, dynamic>> login(String email, String password) async {
     _logger.info('Attempting to log in with email: $email');
 
-    final apiUrl = dotenv.env['API_URL'];
+    final apiUrl = _apiUrl;
     if (apiUrl == null) {
       _logger.severe('API_URL not found in environment');
       return {
@@ -93,9 +96,9 @@ class AuthService {
   }
 
   Future<Map<String, dynamic>> register(Map<String, dynamic> data) async {
-    final url = Uri.parse('${dotenv.env['API_URL']}/auth');
+    final url = Uri.parse('$_apiUrl/auth');
     _logger.info('Registering user with data: $data');
-    _logger.info('API URL: ${dotenv.env['API_URL']}');
+    _logger.info('API URL: $_apiUrl');
 
     try {
       final response = await http.post(

@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
+import 'package:sportsmatch_plus/constants/env_keys.dart';
 import 'package:sportsmatch_plus/stores/secure_store.dart';
 
 class UserService {
@@ -9,7 +11,7 @@ class UserService {
   factory UserService() => _instance;
   UserService._internal();
 
-  static const String _apiUrl = String.fromEnvironment('API_URL'); // Assumes API_URL is defined in .env or similar
+  final String? _apiUrl = dotenv.env[EnvKeys.API_URL_KEY];
   final SecureStore _secureStore = SecureStore();
 
   Future<Map<String, dynamic>> fetchUserProfile(String userId) async {
