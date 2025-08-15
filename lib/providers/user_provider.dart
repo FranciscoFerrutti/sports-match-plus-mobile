@@ -17,6 +17,7 @@ class UserProvider with ChangeNotifier {
     _isLoading = true;
     _errorMessage = null;
     _user = null;
+    notifyListeners();
 
     try {
       Map<String, dynamic> maybeUserProfile = await _userService.fetchUserProfile(userId);

@@ -1,0 +1,31 @@
+import 'package:flutter/cupertino.dart';
+import 'package:sportsmatch_plus/services/sport_service.dart';
+
+class SportProvider with ChangeNotifier {
+  final SportService _sportService = SportService();
+
+  bool _isLoading = false;
+  String? _errorMessage;
+  List<String> _sports = [];
+
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+  List<String> get sports => _sports;
+
+  Future<void> loadSports() async {
+    _isLoading = true;
+    _errorMessage = null;
+    _sports = [];
+    notifyListeners();
+
+    try {
+      _sports = await _sportService.fetchSports();
+    } catch (e) {
+      _errorMessage = 'Error loading sports data';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+}
