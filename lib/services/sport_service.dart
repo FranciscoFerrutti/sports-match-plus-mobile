@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:logging/logging.dart';
 import 'package:sportsmatch_plus/constants/env_keys.dart';
+import 'package:sportsmatch_plus/models/sport.dart';
 import 'package:sportsmatch_plus/stores/secure_store.dart';
 
 class SportService {
@@ -24,7 +25,7 @@ class SportService {
     return token;
   }
 
-  Future<List<String>> fetchSports() async {
+  Future<List<Sport>> fetchSports() async {
     final token = await _getToken();
     if (token == null) {
       _logger.severe('Token not found, cannot authenticate request');
@@ -47,7 +48,7 @@ class SportService {
 
     try {
       final List<dynamic> data = jsonDecode(response.body);
-      return data.map((sport) => sport.toString()).toList();
+      return data.map((item) => Sport(id: item['id'], name: item['name'])).toList();
     } catch (e) {
       _logger.severe('Error parsing sports data: $e');
       return [];

@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:sportsmatch_plus/constants/expertise.dart';
+import 'package:sportsmatch_plus/constants/locations.dart';
+import 'package:sportsmatch_plus/constants/route_names.dart';
+import 'package:sportsmatch_plus/models/event.dart';
+import 'package:sportsmatch_plus/models/sport.dart';
 import 'package:sportsmatch_plus/providers/event_provider.dart';
+import 'package:sportsmatch_plus/providers/location_list_provider.dart';
+import 'package:sportsmatch_plus/providers/sport_provider.dart';
+import 'package:sportsmatch_plus/screens/available_courts_screen.dart';
+import 'package:sportsmatch_plus/theme/app_colors.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/custom_dropdown.dart';
-import 'package:sportsmatch_plus/screens/available_courts_screen.dart';
-import 'package:sportsmatch_plus/models/event.dart';
-
-import '../theme/app_colors.dart';
+import 'package:sportsmatch_plus/widgets/number_chip.dart';
+import 'package:sportsmatch_plus/widgets/duration_chip.dart';
 
 class NewEventScreen extends StatefulWidget {
   const NewEventScreen({super.key});
@@ -25,10 +33,6 @@ class _NewEventScreenState extends State<NewEventScreen> {
   final TextEditingController _timeController = TextEditingController();
   final TextEditingController _commentsController = TextEditingController();
 
-  final List<String> _sports = ['Fútbol', 'Básquet', 'Tenis', 'Vóley'];
-  final List<String> _levels = ['Principiante', 'Intermedio', 'Avanzado'];
-  final List<String> _locations = ['Buenos Aires', 'Córdoba', 'Rosario'];
-
   bool _isLoading = false;
 
   void _setLoading(bool value) {
@@ -42,8 +46,6 @@ class _NewEventScreenState extends State<NewEventScreen> {
   @override
   void initState() {
     super.initState();
-    _dateController.text = '20/6/2025';
-    _timeController.text = '1:16';
   }
 
   @override
@@ -88,12 +90,19 @@ class _NewEventScreenState extends State<NewEventScreen> {
     );
   }
 
-  Future<void> _createEventWithoutCourt() async {
+  Future<void> _createEventWithoutCourt(BuildContext ctx) async {
     if (!_validateForm()) return;
+
+    int sportId = ctx.read<SportProvider>().sports
+        .firstWhere(
+          (sport) => sport.name.toLowerCase() == _selectedSport!.toLowerCase(),
+          orElse: () => throw Exception('Deporte no encontrado'),
+        )
+        .id;
 
     final event = Event(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
-      sport: _selectedSport!,
+      sport: sportId.toString(),
       level: _selectedLevel!,
       location: _selectedLocation!,
       date: _dateController.text,
@@ -101,19 +110,23 @@ class _NewEventScreenState extends State<NewEventScreen> {
       missingPlayers: _missingPlayers,
       duration: _selectedDuration,
       comments: _commentsController.text,
-      creatorName: 'Fran Ferr', // Nombre del usuario actual
+      creatorName: 'Fran Ferr',
       hasCourt: false,
       createdAt: DateTime.now(),
     );
 
     _setLoading(true);
-    await context.read<EventProvider>().createEvent(event);
+    await ctx.read<EventProvider>().createEvent(event);
     _setLoading(false);
 
+    if (!mounted) return; // <--- evita usar context si el widget se desmontó
+
     _showSuccessDialog(
+      rootContext: ctx, // <--- pasa el contexto "bueno" (de la pantalla)
       title: '¡Evento Creado!',
       message: 'Tu evento de $_selectedSport ha sido creado exitosamente.',
     );
+
   }
 
   void _searchCourts() {
@@ -139,21 +152,21 @@ class _NewEventScreenState extends State<NewEventScreen> {
   }
 
   void _showSuccessDialog({
+    required BuildContext rootContext,
     required String title,
     required String message,
   }) {
+    // Capturamos el router desde el rootContext (no el del diálogo)
+    final router = GoRouter.of(rootContext);
+
     showDialog(
-      context: context,
+      context: rootContext,
       barrierDismissible: false,
-      builder: (BuildContext context) {
+      builder: (dialogCtx) {
         return AlertDialog(
           title: Row(
             children: [
-              Icon(
-                Icons.check_circle,
-                color: AppColors.success,
-                size: 28,
-              ),
+              Icon(Icons.check_circle, color: AppColors.success, size: 28),
               const SizedBox(width: 8),
               Text(title),
             ],
@@ -162,17 +175,14 @@ class _NewEventScreenState extends State<NewEventScreen> {
           actions: [
             ElevatedButton(
               onPressed: () {
-                Navigator.of(context).pop(); // Cerrar diálogo
-                // Navegar al home y limpiar toda la pila
-                Navigator.of(context).pushNamedAndRemoveUntil(
-                  '/',
-                      (route) => false,
-                );
+                // 1) Cerrar el diálogo (con GoRouter)
+                dialogCtx.pop();
+
+                // 2) Navegar a home en el próximo frame (ya sin el modal)
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  router.goNamed(RouteNames.home);
+                });
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.textOnPrimary,
-              ),
               child: const Text('Ir al Inicio'),
             ),
           ],
@@ -181,299 +191,254 @@ class _NewEventScreenState extends State<NewEventScreen> {
     );
   }
 
+
+
+
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => EventProvider(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => EventProvider()),
+        ChangeNotifierProvider(create: (_) => SportProvider()..loadSports()),
+        ChangeNotifierProvider(create: (_) => LocationListProvider()..loadLocations()),
+      ],
       child: Scaffold(
-        appBar: const CustomAppBar(
-          title: 'Nuevo Evento',
-          showBackButton: true,
-        ),
+        appBar: const CustomAppBar(title: 'Nuevo Evento', showBackButton: true),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: CustomDropdown(
-                      label: 'Deporte',
-                      hint: 'Deporte', // Texto más corto
-                      value: _selectedSport,
-                      items: _sports,
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedSport = value;
-                        });
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: CustomDropdown(
-                      label: 'Nivel',
-                      hint: 'Nivel', // Texto más corto
-                      value: _selectedLevel,
-                      items: _levels,
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedLevel = value;
-                        });
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
+          child: Consumer<SportProvider>(
+            builder: (context, sportProvider, _) {
+              if (sportProvider.isLoading) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (sportProvider.errorMessage != null) {
+                return Center(child: Text(sportProvider.errorMessage!));
+              }
 
-              CustomDropdown(
-                label: 'Lugar',
-                hint: 'Seleccione Lugar',
-                value: _selectedLocation,
-                items: _locations,
-                onChanged: (value) {
-                  setState(() {
-                    _selectedLocation = value;
-                  });
-                },
-              ),
-              const SizedBox(height: 24),
-
-              Row(
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Fecha',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        TextFormField(
-                          controller: _dateController,
-                          decoration: InputDecoration(
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
-                            suffixIcon: const Icon(Icons.calendar_today),
-                          ),
-                          readOnly: true,
-                          onTap: () async {
-                            final date = await showDatePicker(
-                              context: context,
-                              initialDate: DateTime.now(),
-                              firstDate: DateTime.now(),
-                              lastDate: DateTime.now().add(const Duration(days: 365)),
-                            );
-                            if (date != null) {
-                              _dateController.text = '${date.day}/${date.month}/${date.year}';
-                            }
+                  Row(
+                    children: [
+                      Expanded(
+                        child: CustomDropdown(
+                          label: 'Deporte',
+                          hint: 'Deporte',
+                          value: _selectedSport,
+                          items: sportProvider.sports.map((sport) => sport.name).toList(),
+                          onChanged: (value) {
+                            setState(() => _selectedSport = value);
                           },
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Hora',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        TextFormField(
-                          controller: _timeController,
-                          decoration: InputDecoration(
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
-                            suffixIcon: const Icon(Icons.access_time),
-                          ),
-                          readOnly: true,
-                          onTap: () async {
-                            final time = await showTimePicker(
-                              context: context,
-                              initialTime: TimeOfDay.now(),
-                            );
-                            if (time != null) {
-                              _timeController.text = '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
-                            }
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: CustomDropdown(
+                          label: 'Nivel',
+                          hint: 'Nivel',
+                          value: _selectedLevel,
+                          items: Expertise.values.map((e) => e.label).toList(),
+                          onChanged: (value) {
+                            setState(() => _selectedLevel = value);
                           },
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+
+                  CustomDropdown(
+                    label: 'Lugar',
+                    hint: 'Seleccione Lugar',
+                    value: _selectedLocation,
+                    items: Locations.locations,
+                    onChanged: (value) {
+                      setState(() => _selectedLocation = value);
+                    },
+                  ),
+                  const SizedBox(height: 24),
+
+                  _buildDateAndTimePickers(),
+                  const SizedBox(height: 24),
+
+                  _buildMissingPlayersSection(),
+                  const SizedBox(height: 24),
+
+                  _buildDurationSection(),
+                  const SizedBox(height: 24),
+
+                  TextFormField(
+                    controller: _commentsController,
+                    maxLines: 4,
+                    decoration: InputDecoration(
+                      hintText: 'Comentarios (opcional)',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      contentPadding: const EdgeInsets.all(16),
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 24),
+                  const SizedBox(height: 32),
 
-              const Text(
-                'Faltan',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _buildNumberChip(1),
-                  _buildNumberChip(2),
-                  _buildNumberChip(3),
-                  _buildPlusChip(),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              const Text(
-                'Duración de preferencia (min)',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _buildDurationChip(60),
-                  _buildDurationChip(90),
-                  _buildDurationChip(120),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              TextFormField(
-                controller: _commentsController,
-                maxLines: 4,
-                decoration: InputDecoration(
-                  hintText: 'Comentarios (opcional)',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  contentPadding: const EdgeInsets.all(16),
-                ),
-              ),
-              const SizedBox(height: 32),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: _createEventWithoutCourt,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF3F51B5),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () => _createEventWithoutCourt(context),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF3F51B5),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: const Text('Crear sin cancha'),
                         ),
                       ),
-                      child: const Text('Crear sin cancha'),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: _searchCourts,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF3F51B5),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: _searchCourts,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF3F51B5),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: const Text('Buscar canchas'),
                         ),
                       ),
-                      child: const Text('Buscar canchas'),
-                    ),
+                    ],
                   ),
                 ],
-              ),
-            ],
-          ),
-        ),
-      )
-    );
-  }
-
-  Widget _buildNumberChip(int number) {
-    final isSelected = _missingPlayers == number;
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _missingPlayers = number;
-        });
-      },
-      child: Container(
-        width: 50,
-        height: 50,
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF3F51B5) : Colors.transparent,
-          border: Border.all(
-            color: const Color(0xFF3F51B5),
-            width: 2,
-          ),
-          shape: BoxShape.circle,
-        ),
-        child: Center(
-          child: Text(
-            number.toString(),
-            style: TextStyle(
-              color: isSelected ? Colors.white : const Color(0xFF3F51B5),
-              fontWeight: FontWeight.w500,
-              fontSize: 18,
-            ),
+              );
+            },
           ),
         ),
       ),
     );
   }
 
+  Widget _buildDateAndTimePickers() {
+    return Row(
+      children: [
+        Expanded(
+          child: _buildDatePicker(),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: _buildTimePicker(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDatePicker() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Fecha', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: _dateController,
+          readOnly: true,
+          decoration: InputDecoration(
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            suffixIcon: const Icon(Icons.calendar_today),
+          ),
+          onTap: () async {
+            final date = await showDatePicker(
+              context: context,
+              initialDate: DateTime.now(),
+              firstDate: DateTime.now(),
+              lastDate: DateTime.now().add(const Duration(days: 365)),
+            );
+            if (date != null) {
+              _dateController.text = '${date.day}/${date.month}/${date.year}';
+            }
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTimePicker() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Hora', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: _timeController,
+          readOnly: true,
+          decoration: InputDecoration(
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            suffixIcon: const Icon(Icons.access_time),
+          ),
+          onTap: () async {
+            final time = await showTimePicker(
+              context: context,
+              initialTime: TimeOfDay.now(),
+            );
+            if (time != null) {
+              _timeController.text = '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
+            }
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMissingPlayersSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Faltan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            NumberChip(
+              number: 1,
+              isSelected: _missingPlayers == 1,
+              onTap: () => setState(() => _missingPlayers = 1),
+            ),
+            NumberChip(
+              number: 2,
+              isSelected: _missingPlayers == 2,
+              onTap: () => setState(() => _missingPlayers = 2),
+            ),
+            NumberChip(
+              number: 3,
+              isSelected: _missingPlayers == 3,
+              onTap: () => setState(() => _missingPlayers = 3),
+            ),
+            _buildPlusChip(),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _buildPlusChip() {
     return GestureDetector(
-      onTap: () {
-        _showCustomNumberDialog();
-      },
+      onTap: _showCustomNumberDialog,
       child: Container(
         width: 50,
         height: 50,
         decoration: BoxDecoration(
-          border: Border.all(
-            color: const Color(0xFF3F51B5),
-            width: 2,
-          ),
+          border: Border.all(color: const Color(0xFF3F51B5), width: 2),
           shape: BoxShape.circle,
         ),
         child: const Center(
           child: Text(
             '+',
-            style: TextStyle(
-              color: Color(0xFF3F51B5),
-              fontWeight: FontWeight.w500,
-              fontSize: 24,
-            ),
+            style: TextStyle(color: Color(0xFF3F51B5), fontWeight: FontWeight.w500, fontSize: 24),
           ),
         ),
       ),
@@ -482,7 +447,6 @@ class _NewEventScreenState extends State<NewEventScreen> {
 
   void _showCustomNumberDialog() {
     final TextEditingController numberController = TextEditingController();
-
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -498,17 +462,15 @@ class _NewEventScreenState extends State<NewEventScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () => context.goNamed(RouteNames.home),
               child: const Text('Cancelar'),
             ),
             ElevatedButton(
               onPressed: () {
                 final number = int.tryParse(numberController.text);
                 if (number != null && number > 0 && number <= 50) {
-                  setState(() {
-                    _missingPlayers = number;
-                  });
-                  Navigator.of(context).pop();
+                  setState(() => _missingPlayers = number);
+                  context.goNamed(RouteNames.home);
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
@@ -526,32 +488,33 @@ class _NewEventScreenState extends State<NewEventScreen> {
     );
   }
 
-  Widget _buildDurationChip(int duration) {
-    final isSelected = _selectedDuration == duration;
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedDuration = duration;
-        });
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF3F51B5) : Colors.transparent,
-          border: Border.all(
-            color: const Color(0xFF3F51B5),
-            width: 2,
-          ),
-          borderRadius: BorderRadius.circular(24),
+  Widget _buildDurationSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Duración de preferencia (min)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            DurationChip(
+              duration: 60,
+              isSelected: _selectedDuration == 60,
+              onTap: () => setState(() => _selectedDuration = 60),
+            ),
+            DurationChip(
+              duration: 90,
+              isSelected: _selectedDuration == 90,
+              onTap: () => setState(() => _selectedDuration = 90),
+            ),
+            DurationChip(
+              duration: 120,
+              isSelected: _selectedDuration == 120,
+              onTap: () => setState(() => _selectedDuration = 120),
+            ),
+          ],
         ),
-        child: Text(
-          duration.toString(),
-          style: TextStyle(
-            color: isSelected ? Colors.white : const Color(0xFF3F51B5),
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ),
+      ],
     );
   }
 }

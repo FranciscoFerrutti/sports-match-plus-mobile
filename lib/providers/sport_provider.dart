@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:sportsmatch_plus/models/sport.dart';
 import 'package:sportsmatch_plus/services/sport_service.dart';
 
 class SportProvider with ChangeNotifier {
@@ -6,11 +7,11 @@ class SportProvider with ChangeNotifier {
 
   bool _isLoading = false;
   String? _errorMessage;
-  List<String> _sports = [];
+  List<Sport> _sports = [];
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
-  List<String> get sports => _sports;
+  List<Sport> get sports => _sports;
 
   Future<void> loadSports() async {
     _isLoading = true;

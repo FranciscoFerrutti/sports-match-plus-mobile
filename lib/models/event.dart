@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 class Event {
   final String id;
   final String sport;
@@ -51,21 +53,15 @@ class Event {
   }
 
   Map<String, dynamic> toJson() {
+    final formattedDate = DateFormat('yyyy-MM-dd').format(DateFormat('dd/MM/yyyy').parse(date));
     return {
-      'id': id,
-      'sport': sport,
-      'level': level,
+      'sportId': sport,
+      'expertise': int.tryParse(level) ?? 1,
       'location': location,
-      'date': date,
-      'time': time,
-      'missingPlayers': missingPlayers,
+      'schedule': '$formattedDate $time',
+      'description': comments,
+      'remaining': missingPlayers,
       'duration': duration,
-      'comments': comments,
-      'creatorName': creatorName,
-      'hasCourt': hasCourt,
-      'courtName': courtName,
-      'courtPrice': courtPrice,
-      'createdAt': createdAt.toIso8601String(),
     };
   }
 

@@ -87,7 +87,8 @@ class EventService {
 
   Future<bool> createEvent(Event event) async {
     final endpoint = '/events';
-    final response = await _authenticatedFetch(endpoint, method: 'POST', body: event.toJson());
+    final eventJson = event.toJson();
+    final response = await _authenticatedFetch(endpoint, method: 'POST', body: eventJson);
 
     if (response == null || response.statusCode >= 400) {
       _logger.severe('Error creating event: ${response?.statusCode}');
@@ -96,28 +97,5 @@ class EventService {
 
     return true;
   }
-
-// TODO: Implementar otros métodos migrados siguiendo el mismo patrón...
 }
 
-/*
-// PREVIOUS VERSION
-
-import 'package:sportsmatch_plus/models/event.dart';
-
-class EventService {
-  static final EventService _instance = EventService._internal();
-  factory EventService() => _instance;
-  EventService._internal();
-
-  final List<Event> _events = [];
-
-  List<Event> get events => List.unmodifiable(_events);
-
-  void createEvent(Event event) {
-    _events.add(event);
-  }
-
-}
-
-* */
