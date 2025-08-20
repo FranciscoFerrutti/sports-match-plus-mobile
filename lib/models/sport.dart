@@ -15,6 +15,20 @@ class Sport {
     );
   }
 
+  factory Sport.fromMap(Map<String, dynamic> map) {
+    return Sport(
+      id: map['id'] as int,
+      name: map['name'] as String,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'name': name,
+    };
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -24,7 +38,7 @@ class Sport {
 
   @override
   String toString() {
-    return 'Sport{id: $id, name: $name}';
+    return String.fromCharCodes(name.codeUnits);
   }
 
   @override

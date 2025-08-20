@@ -9,7 +9,7 @@ class User {
   final String birthDate;
   final Map<String, dynamic> rating; // Changed to Map for rate and count
   final int matchesPlayed;
-  final List<String> sports;
+  final List<int> sports;
   final List<String> locations;
   final String? profileImageUrl;
   //final DateTime createdAt;
@@ -43,7 +43,7 @@ class User {
     String? birthDate,
     Map<String, dynamic>? rating,
     int? matchesPlayed,
-    List<String>? sports,
+    List<int>? sports,
     List<String>? locations,
     String? profileImageUrl,
     //DateTime? createdAt,
@@ -101,7 +101,7 @@ class User {
           ? Map<String, dynamic>.from(map['rating'])
           : {'rate': 0.0, 'count': 0},
       matchesPlayed: map['matchesPlayed'] ?? 0,
-      sports: List<String>.from(map['sports'] ?? []),
+      sports: List<int>.from(map['sports'] ?? []),
       locations: List<String>.from(map['locations'] ?? []),
       profileImageUrl: map['profileImageUrl'],
       //createdAt: DateTime.parse(map['createdAt'] ?? DateTime.now().toIso8601String()),
@@ -177,7 +177,7 @@ class User {
           ? Map<String, dynamic>.from(json['rating'])
           : {'rate': 0.0, 'count': 0},
       matchesPlayed: json['matchesPlayed'] ?? 0,
-      sports: List<String>.from(json['sports'] ?? []),
+      sports: List<int>.from(json['sports'] ?? []),
       locations: List<String>.from(json['locations'] ?? []),
       profileImageUrl: json['profileImageUrl'],
       //createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toIso8601String()),

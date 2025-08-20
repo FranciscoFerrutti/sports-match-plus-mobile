@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:sportsmatch_plus/constants/route_names.dart';
 import 'package:sportsmatch_plus/providers/auth_provider.dart';
+import 'package:sportsmatch_plus/providers/sport_provider.dart';
 import 'package:sportsmatch_plus/providers/user_provider.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/empty_state.dart';
@@ -124,6 +125,8 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<UserProvider>().user;
+    final sports = context.watch<SportProvider>().sports;
+    final sportMap = {for (var sport in sports) sport.id: sport.name};
 
     if (user == null) {
       return const Center(
@@ -283,9 +286,11 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
                 : Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: user.sports.map((sport) {
+              children: user.sports
+                  .where((sport) => sportMap.containsKey(sport))
+                  .map((sport) {
                 return Chip(
-                  label: Text(sport),
+                  label: Text(sportMap[sport]!),
                   backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                   labelStyle: const TextStyle(color: AppColors.primary),
                 );

@@ -5,7 +5,6 @@ import 'package:sportsmatch_plus/constants/expertise.dart';
 import 'package:sportsmatch_plus/constants/locations.dart';
 import 'package:sportsmatch_plus/constants/route_names.dart';
 import 'package:sportsmatch_plus/models/event.dart';
-import 'package:sportsmatch_plus/models/sport.dart';
 import 'package:sportsmatch_plus/providers/event_provider.dart';
 import 'package:sportsmatch_plus/providers/location_list_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
@@ -199,7 +198,6 @@ class _NewEventScreenState extends State<NewEventScreen> {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => EventProvider()),
-        ChangeNotifierProvider(create: (_) => SportProvider()..loadSports()),
         ChangeNotifierProvider(create: (_) => LocationListProvider()..loadLocations()),
       ],
       child: Scaffold(
