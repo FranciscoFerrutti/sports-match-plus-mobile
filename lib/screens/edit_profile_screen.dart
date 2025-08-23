@@ -90,8 +90,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _initializeControllers();
-    _loadInitialData();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initializeControllers();
+      _loadInitialData();
+    });
   }
 
   void _initializeControllers() {

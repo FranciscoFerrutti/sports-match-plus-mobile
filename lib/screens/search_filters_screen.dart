@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sportsmatch_plus/constants/route_names.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/bottom_navigation.dart';
 import 'package:sportsmatch_plus/widgets/custom_dropdown.dart';
@@ -158,7 +160,7 @@ class _SearchFiltersScreenState extends State<SearchFiltersScreen> {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () {
-                  Navigator.pop(context);
+                  context.goNamed(RouteNames.home);
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF3F51B5),

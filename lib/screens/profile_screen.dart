@@ -51,8 +51,10 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
                     builder: (context) => const EditProfileScreen(),
                   ),
                 ).then((_) {
-                  // Actualizar la pantalla cuando regrese del editor
-                  setState(() {});
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) setState(() {});
+                  });
+
                 });
               },
             ),
@@ -104,23 +106,28 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
   @override
   void initState() {
     super.initState();
-    _init();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _init();
+    });
   }
 
   Future<void> _init() async {
-    AuthProvider authProvider = context.read<AuthProvider>();
+    final authProvider = context.read<AuthProvider>();
+
     if (authProvider.userId == 0) {
-      context.goNamed(RouteNames.login);
+      if (mounted) context.goNamed(RouteNames.login);
       return;
     }
 
-    UserProvider userProvider = context.read<UserProvider>();
+    final userProvider = context.read<UserProvider>();
     await userProvider.loadUser(authProvider.userId.toString());
 
-    if (userProvider.user == null && mounted ) {
+    if (userProvider.user == null && mounted) {
       context.goNamed(RouteNames.login);
     }
   }
+
+
 
   @override
   Widget build(BuildContext context) {

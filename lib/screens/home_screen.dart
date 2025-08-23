@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:sportsmatch_plus/constants/route_names.dart';
 import 'package:sportsmatch_plus/providers/auth_provider.dart';
 import 'package:sportsmatch_plus/providers/event_list_provider.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/bottom_navigation.dart';
 import 'package:sportsmatch_plus/widgets/empty_state.dart';
 import 'package:sportsmatch_plus/widgets/event_card.dart';
-import 'package:sportsmatch_plus/screens/search_filters_screen.dart';
 import 'package:sportsmatch_plus/screens/new_event_screen.dart';
 
 // Pantalla completa (para navegación directa desde login)
@@ -39,25 +40,13 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             icon: const Icon(Icons.tune, color: Colors.white),
             onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const SearchFiltersScreen(),
-                ),
-              );
+              context.goNamed(RouteNames.searchFilters);
             },
           ),
           IconButton(
             icon: const Icon(Icons.add, color: Colors.white),
             onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const NewEventScreen(),
-                ),
-              ).then((_) {
-                setState(() {});
-              });
+              context.goNamed(RouteNames.newEvent);
             },
           ),
         ],
@@ -129,25 +118,13 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
           IconButton(
             icon: const Icon(Icons.tune, color: Colors.white),
             onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const SearchFiltersScreen(),
-                ),
-              );
+              context.goNamed(RouteNames.searchFilters);
             },
           ),
           IconButton(
             icon: const Icon(Icons.add, color: Colors.white),
             onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const NewEventScreen(),
-                ),
-              ).then((_) {
-                setState(() {});
-              });
+              context.goNamed(RouteNames.newEvent);
             },
           ),
         ],
