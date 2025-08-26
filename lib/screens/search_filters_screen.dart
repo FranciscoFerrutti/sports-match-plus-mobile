@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sportsmatch_plus/constants/expertise.dart';
+import 'package:sportsmatch_plus/constants/locations.dart';
 import 'package:sportsmatch_plus/constants/route_names.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/bottom_navigation.dart';
 import 'package:sportsmatch_plus/widgets/custom_dropdown.dart';
+import 'package:sportsmatch_plus/providers/filter_provider.dart';
 
 class SearchFiltersScreen extends StatefulWidget {
   const SearchFiltersScreen({super.key});
@@ -14,30 +18,48 @@ class SearchFiltersScreen extends StatefulWidget {
 
 class _SearchFiltersScreenState extends State<SearchFiltersScreen> {
   int _currentIndex = 0;
-  String? _selectedLocation;
-  String? _selectedLevel;
-  String _selectedTimeSlot = '';
-  bool _showOnlyClubs = false;
-  final TextEditingController _dateController = TextEditingController();
 
-  final List<String> _locations = [
-    'Buenos Aires',
-    'Córdoba',
-    'Rosario',
-    'Mendoza',
-  ];
+  String? selectedLocation;
+  String? selectedLevel;
+  String selectedTimeSlot = '';
+  bool showOnlyClubs = false;
+  final TextEditingController dateController = TextEditingController();
 
-  final List<String> _levels = [
-    'Principiante',
-    'Intermedio',
-    'Avanzado',
-    'Profesional',
-  ];
+  final List<String> availableLocations = Locations.locations;
+  final List<String> availableLevels = Expertise.values.map((e) => e.label).toList();
+
+  @override
+  void initState() {
+    super.initState();
+    // Cargar los filtros seleccionados del provider
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final filters = Provider.of<FilterProvider>(context, listen: false).selectedFilters;
+      setState(() {
+        selectedLocation = filters['location'];
+        selectedLevel = filters['level'];
+        selectedTimeSlot = filters['timeSlot'] ?? '';
+        showOnlyClubs = filters['showOnlyClubs'] ?? false;
+        dateController.text = filters['date'] ?? '';
+      });
+    });
+  }
 
   void _onBottomNavTap(int index) {
     setState(() {
       _currentIndex = index;
     });
+  }
+
+  void _onSaveFilters() {
+    // Guardar los filtros en el provider
+    Provider.of<FilterProvider>(context, listen: false).updateFilters(
+      location: selectedLocation,
+      level: selectedLevel,
+      date: dateController.text,
+      timeSlot: selectedTimeSlot,
+      showOnlyClubs: showOnlyClubs,
+    );
+    context.goNamed(RouteNames.home);
   }
 
   @override
@@ -52,130 +74,39 @@ class _SearchFiltersScreenState extends State<SearchFiltersScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CustomDropdown(
-              label: 'Ubicación:',
-              hint: 'Seleccione ubicación',
-              value: _selectedLocation,
-              items: _locations,
-              onChanged: (value) {
-                setState(() {
-                  _selectedLocation = value;
-                });
-              },
+            LocationDropdown(
+              locations: availableLocations,
+              selected: selectedLocation,
+              onChanged: (value) => setState(() => selectedLocation = value),
             ),
             const SizedBox(height: 24),
 
-            CustomDropdown(
-              label: 'Nivel de juego:',
-              hint: 'Seleccione nivel',
-              value: _selectedLevel,
-              items: _levels,
-              onChanged: (value) {
-                setState(() {
-                  _selectedLevel = value;
-                });
-              },
+            LevelDropdown(
+              levels: availableLevels,
+              selected: selectedLevel,
+              onChanged: (value) => setState(() => selectedLevel = value),
             ),
             const SizedBox(height: 24),
 
-            const Text(
-              'Fecha:',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                color: Colors.black87,
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: _dateController,
-              decoration: InputDecoration(
-                hintText: 'Elija una fecha',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                suffixIcon: const Icon(Icons.calendar_today),
-              ),
-              readOnly: true,
-              onTap: () async {
-                final date = await showDatePicker(
-                  context: context,
-                  initialDate: DateTime.now(),
-                  firstDate: DateTime.now(),
-                  lastDate: DateTime.now().add(const Duration(days: 365)),
-                );
-                if (date != null) {
-                  _dateController.text = '${date.day}/${date.month}/${date.year}';
-                }
-              },
+            DatePickerField(
+              controller: dateController,
+              label: "Fecha:",
             ),
             const SizedBox(height: 24),
 
-            const Text(
-              'Horario:',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                color: Colors.black87,
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildTimeSlotChip('Mañana'),
-                _buildTimeSlotChip('Tarde'),
-                _buildTimeSlotChip('Noche'),
-              ],
+            TimeSlotSelector(
+              selected: selectedTimeSlot,
+              onChanged: (value) => setState(() => selectedTimeSlot = value),
             ),
             const SizedBox(height: 32),
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Mostrar sólo clubes:',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black87,
-                  ),
-                ),
-                Switch(
-                  value: _showOnlyClubs,
-                  onChanged: (value) {
-                    setState(() {
-                      _showOnlyClubs = value;
-                    });
-                  },
-                  activeColor: const Color(0xFF3F51B5),
-                ),
-              ],
+            ClubSwitch(
+              value: showOnlyClubs,
+              onChanged: (value) => setState(() => showOnlyClubs = value),
             ),
             const SizedBox(height: 48),
 
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  context.goNamed(RouteNames.home);
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF3F51B5),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: const Text(
-                  'Guardar',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                ),
-              ),
-            ),
+            SaveButton(onPressed: _onSaveFilters),
           ],
         ),
       ),
@@ -185,31 +116,208 @@ class _SearchFiltersScreenState extends State<SearchFiltersScreen> {
       ),
     );
   }
+}
 
-  Widget _buildTimeSlotChip(String label) {
-    final isSelected = _selectedTimeSlot == label;
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedTimeSlot = isSelected ? '' : label;
-        });
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF3F51B5) : Colors.transparent,
-          border: Border.all(
-            color: const Color(0xFF3F51B5),
-            width: 2,
+//
+// --- Reusable Widgets ---
+//
+
+class LocationDropdown extends StatelessWidget {
+  final List<String> locations;
+  final String? selected;
+  final ValueChanged<String?> onChanged;
+
+  const LocationDropdown({
+    super.key,
+    required this.locations,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomDropdown(
+      label: 'Ubicación:',
+      hint: 'Seleccione ubicación',
+      value: selected,
+      items: locations,
+      onChanged: onChanged,
+    );
+  }
+}
+
+class LevelDropdown extends StatelessWidget {
+  final List<String> levels;
+  final String? selected;
+  final ValueChanged<String?> onChanged;
+
+  const LevelDropdown({
+    super.key,
+    required this.levels,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomDropdown(
+      label: 'Nivel de juego:',
+      hint: 'Seleccione nivel',
+      value: selected,
+      items: levels,
+      onChanged: onChanged,
+    );
+  }
+}
+
+class DatePickerField extends StatelessWidget {
+  final TextEditingController controller;
+  final String label;
+
+  const DatePickerField({
+    super.key,
+    required this.controller,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label,
+            style: const TextStyle(
+                fontSize: 16, fontWeight: FontWeight.w500, color: Colors.black87)),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: controller,
+          readOnly: true,
+          decoration: InputDecoration(
+            hintText: 'Elija una fecha',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            suffixIcon: const Icon(Icons.calendar_today),
           ),
-          borderRadius: BorderRadius.circular(24),
+          onTap: () async {
+            final date = await showDatePicker(
+              context: context,
+              initialDate: DateTime.now(),
+              firstDate: DateTime.now(),
+              lastDate: DateTime.now().add(const Duration(days: 365)),
+            );
+            if (date != null) {
+              controller.text = '${date.day}/${date.month}/${date.year}';
+            }
+          },
         ),
-        child: Text(
-          label,
+      ],
+    );
+  }
+}
+
+class TimeSlotSelector extends StatelessWidget {
+  final String selected;
+  final ValueChanged<String> onChanged;
+
+  const TimeSlotSelector({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final options = ['Mañana', 'Tarde', 'Noche'];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Horario:',
           style: TextStyle(
-            color: isSelected ? Colors.white : const Color(0xFF3F51B5),
-            fontWeight: FontWeight.w500,
-          ),
+              fontSize: 16, fontWeight: FontWeight.w500, color: Colors.black87),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: options.map((option) {
+            final isSelected = selected == option;
+            return GestureDetector(
+              onTap: () => onChanged(isSelected ? '' : option),
+              child: Container(
+                padding:
+                const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                decoration: BoxDecoration(
+                  color: isSelected ? const Color(0xFF3F51B5) : Colors.transparent,
+                  border: Border.all(color: const Color(0xFF3F51B5), width: 2),
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Text(
+                  option,
+                  style: TextStyle(
+                    color: isSelected ? Colors.white : const Color(0xFF3F51B5),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+}
+
+class ClubSwitch extends StatelessWidget {
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const ClubSwitch({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        const Text(
+          'Mostrar sólo clubes:',
+          style: TextStyle(
+              fontSize: 16, fontWeight: FontWeight.w500, color: Colors.black87),
+        ),
+        Switch(
+          value: value,
+          onChanged: onChanged,
+          activeColor: const Color(0xFF3F51B5),
+        ),
+      ],
+    );
+  }
+}
+
+class SaveButton extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const SaveButton({super.key, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF3F51B5),
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+        child: const Text(
+          'Guardar',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
         ),
       ),
     );

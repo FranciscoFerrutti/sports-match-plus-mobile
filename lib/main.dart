@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:sportsmatch_plus/constants/route_names.dart';
+import 'package:sportsmatch_plus/providers/filter_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
 import 'package:sportsmatch_plus/providers/user_provider.dart';
 import 'package:sportsmatch_plus/screens/available_courts_screen.dart';
@@ -93,7 +94,8 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => UserProvider()),
-        ChangeNotifierProvider(create: (_) => SportProvider()..loadSports())
+        ChangeNotifierProvider(create: (_) => SportProvider()..loadSports()),
+        ChangeNotifierProvider(create: (_) => FilterProvider()),
       ],
       child: const MyApp(),
     ),
