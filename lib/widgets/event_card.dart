@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sportsmatch_plus/constants/route_names.dart';
 import 'package:sportsmatch_plus/models/event.dart';
-import 'package:sportsmatch_plus/screens/event_detail_screen.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
 class EventCard extends StatelessWidget {
@@ -23,10 +24,11 @@ class EventCard extends StatelessWidget {
       ),
       child: InkWell(
         onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (context) => EventDetailScreen(eventId: event.id,),
-            ),
+          context.goNamed(
+              RouteNames.eventDetails,
+              pathParameters: {
+                'eventId': event.id,
+              }
           );
         },
         borderRadius: BorderRadius.circular(12),

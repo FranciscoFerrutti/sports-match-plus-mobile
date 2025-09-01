@@ -49,7 +49,7 @@ class EventService {
   }
 
   Future<List<Event>> fetchEvents(String userId, {String? queryString}) async {
-    final endpoint = '/events?userId=$userId&filterOut=true${queryString != null ? '&$queryString' : ''}&limit=200';
+    final endpoint = '/events?userId=$userId&${queryString != null ? '&$queryString' : ''}&limit=200';
     final response = await _authenticatedFetch(endpoint);
 
     if (response == null || response.statusCode >= 400) {

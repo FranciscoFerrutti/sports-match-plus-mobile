@@ -34,21 +34,26 @@ class Event {
   });
 
   static Event fromJson(Map<String, dynamic> json) {
+    final schedule = json['schedule'] as String;
+    final dateTime = DateTime.parse(schedule);
+    final formattedDate = DateFormat('dd/MM/yyyy').format(dateTime);
+    final formattedTime = DateFormat('HH:mm').format(dateTime);
+
     return Event(
       id: json['id'] as String,
-      sport: json['sport'] as String,
-      level: json['level'] as String,
+      sport: (json['sportId'] ?? '').toString(),
+      level: (json['expertise'] ?? '').toString(),
       location: json['location'] as String,
-      date: json['date'] as String,
-      time: json['time'] as String,
-      missingPlayers: json['missingPlayers'] as int,
+      date: formattedDate,
+      time: formattedTime,
+      missingPlayers: int.tryParse(json['remaining'].toString()) ?? 0,
       duration: json['duration'] as int,
-      comments: json['comments'] as String,
-      creatorName: json['creatorName'] as String,
-      hasCourt: json['hasCourt'] as bool? ?? false,
-      courtName: json['courtName'] as String?,
-      courtPrice: json['courtPrice'] as String?,
-      createdAt: DateTime.parse(json['createdAt'] as String),
+      comments: json['description'] as String,
+      creatorName: json['owner']?['firstName'] ?? '',
+      hasCourt: false, // TODO: create court logic
+      courtName: null,
+      courtPrice: null,
+      createdAt: dateTime,
     );
   }
 

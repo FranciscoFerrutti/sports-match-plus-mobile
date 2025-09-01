@@ -8,7 +8,8 @@ import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/bottom_navigation.dart';
 import 'package:sportsmatch_plus/widgets/empty_state.dart';
 import 'package:sportsmatch_plus/widgets/event_card.dart';
-import 'package:sportsmatch_plus/screens/new_event_screen.dart';
+import 'package:sportsmatch_plus/providers/filter_provider.dart';
+
 
 // Pantalla completa (para navegación directa desde login)
 class HomeScreen extends StatefulWidget {
@@ -85,11 +86,48 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  String buildQueryString(Map<String, dynamic> filters, {int? page, int? limit}) {
+    final params = <String, String>{};
+
+    if (filters['participantId'] != null && filters['participantId'] != '') {
+      params['participantId'] = filters['participantId'];
+    }
+    if (filters['sportId'] != null && filters['sportId'] != '') {
+      params['sportId'] = filters['sportId'];
+    }
+    if (filters['filterOut'] != null && filters['filterOut'] != '') {
+      params['filterOut'] = filters['filterOut'];
+    }
+    if (filters['location'] != null && filters['location'] != '') {
+      params['location'] = filters['location'];
+    }
+    if (filters['level'] != null && filters['level'] != '') {
+      params['expertise'] = filters['level'];
+    }
+    if (filters['date'] != null && filters['date'] != '') {
+      params['date'] = filters['date'];
+    }
+    if (filters['timeSlot'] != null && filters['timeSlot'] != '') {
+      params['schedule'] = filters['timeSlot'];
+    }
+    if (filters['showOnlyClubs'] == true) {
+      params['organizerType'] = 'club';
+    }
+    if (page != null) params['page'] = page.toString();
+    if (limit != null) params['limit'] = limit.toString();
+
+    return params.entries
+        .map((e) => '${e.key}=${Uri.encodeComponent(e.value)}')
+        .join('&');
+  }
+
   @override
   Widget build(BuildContext context) {
     final userId = context.watch<AuthProvider>().userId;
+    final filters = context.watch<FilterProvider>().selectedFilters;
+    final queryString = buildQueryString(filters);
     return ChangeNotifierProvider(
-      create: (_) => EventListProvider()..loadEvents(userId.toString(), queryString: null),
+      create: (_) => EventListProvider()..loadEvents(userId.toString(), queryString: queryString),
       child: Builder(
         builder: (context) {
           return _buildHomeContent(context);
@@ -160,11 +198,48 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     );
   }
 
+  String buildQueryString(Map<String, dynamic> filters, {int? page, int? limit}) {
+    final params = <String, String>{};
+
+    if (filters['participantId'] != null && filters['participantId'] != '') {
+      params['participantId'] = filters['participantId'];
+    }
+    if (filters['sportId'] != null && filters['sportId'] != '') {
+      params['sportId'] = filters['sportId'];
+    }
+    if (filters['filterOut'] != null && filters['filterOut'] != '') {
+      params['filterOut'] = filters['filterOut'];
+    }
+    if (filters['location'] != null && filters['location'] != '') {
+      params['location'] = filters['location'];
+    }
+    if (filters['level'] != null && filters['level'] != '') {
+      params['expertise'] = filters['level'];
+    }
+    if (filters['date'] != null && filters['date'] != '') {
+      params['date'] = filters['date'];
+    }
+    if (filters['timeSlot'] != null && filters['timeSlot'] != '') {
+      params['schedule'] = filters['timeSlot'];
+    }
+    if (filters['showOnlyClubs'] == true) {
+      params['organizerType'] = 'club';
+    }
+    if (page != null) params['page'] = page.toString();
+    if (limit != null) params['limit'] = limit.toString();
+
+    return params.entries
+        .map((e) => '${e.key}=${Uri.encodeComponent(e.value)}')
+        .join('&');
+  }
+
   @override
   Widget build(BuildContext context) {
     final userId = context.watch<AuthProvider>().userId;
+    final filters = context.watch<FilterProvider>().selectedFilters;
+    final queryString = buildQueryString(filters);
     return ChangeNotifierProvider(
-      create: (_) => EventListProvider()..loadEvents(userId.toString(), queryString: null),
+      create: (_) => EventListProvider()..loadEvents(userId.toString(), queryString: queryString),
       child: Builder(
         builder: (context) {
           return _buildHomeContent(context);
