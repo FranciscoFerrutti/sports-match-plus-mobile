@@ -4,6 +4,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:logging/logging.dart';
 import 'package:sportsmatch_plus/constants/env_keys.dart';
 import 'package:sportsmatch_plus/stores/secure_store.dart';
+import 'package:sportsmatch_plus/models/reservation.dart';
 
 class ReservationService {
   static final ReservationService _instance = ReservationService._internal();
@@ -52,7 +53,7 @@ class ReservationService {
   }
 
   /// Crear una nueva reserva
-  Future<Map<String, dynamic>?> createReservation({
+  Future<bool> createReservation({
     required String eventId,
     required String fieldId,
     required String slotId,
@@ -70,19 +71,14 @@ class ReservationService {
 
     if (response == null || !response.statusCode.toString().startsWith('2')) {
       _logger.severe('Error creating reservation: ${response?.statusCode}');
-      throw Exception('Failed to create reservation');
+      return false;
     }
 
-    try {
-      return jsonDecode(response.body) as Map<String, dynamic>;
-    } catch (e) {
-      _logger.severe('Failed to decode reservation response: $e');
-      throw Exception('Invalid reservation response');
-    }
+    return true;
   }
 
   /// Obtener reservas de un evento
-  Future<List<Map<String, dynamic>>> fetchReservationsByEvent(String eventId) async {
+  Future<List<Reservation>> fetchReservationsByEvent(String eventId) async {
     final endpoint = '/reservations/event/$eventId';
     final response = await _authenticatedFetch(endpoint);
 
@@ -104,7 +100,7 @@ class ReservationService {
     try {
       final data = jsonDecode(response.body);
       if (data is List) {
-        return data.map((e) => e as Map<String, dynamic>).toList();
+        return data.map((e) => Reservation.fromJson(e as Map<String, dynamic>)).toList();
       }
       _logger.warning('Reservations response is not a list');
       return [];
