@@ -3,6 +3,9 @@ import 'package:sportsmatch_plus/providers/event_provider.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
+import 'package:provider/provider.dart';
+import 'package:sportsmatch_plus/providers/available_fields_provider.dart';
+import 'package:sportsmatch_plus/models/RawField.dart';
 
 class AvailableCourtsScreen extends StatefulWidget {
   final Map<String, dynamic>? eventData;
@@ -50,12 +53,11 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
       _setLoading(true);
       _eventProvider.createEvent(event);
       _setLoading(false);
-      //_eventService.createEvent(event); FIXME
     }
 
     showDialog(
       context: context,
-      barrierDismissible: false, // No permitir cerrar tocando fuera
+      barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
           title: Row(
@@ -84,13 +86,10 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
           actions: [
             ElevatedButton(
               onPressed: () {
-                // Cerrar el diálogo primero
                 Navigator.of(context).pop();
-
-                // Navegar al home y limpiar TODA la pila de navegación
                 Navigator.of(context).pushNamedAndRemoveUntil(
-                  '/', // Ruta del home
-                      (route) => false, // Eliminar todas las rutas
+                  '/',
+                      (route) => false,
                 );
               },
               style: ElevatedButton.styleFrom(
@@ -106,89 +105,155 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
   }
 
   @override
-  void initState() {
-    super.initState();
-    // Aquí podrías cargar datos iniciales si es necesario
-    // Por ejemplo, cargar las canchas disponibles desde un servicio
-    // _eventProvider.loadAvailableCourts();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const CustomAppBar(
-        title: 'Buscar Canchas',
+        title: 'Canchas Disponibles',
         showBackButton: true,
       ),
-      body: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            color: AppColors.primary,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Canchas disponibles',
-                  style: TextStyle(
-                    color: AppColors.textOnPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
-                  ),
+      body: ChangeNotifierProvider(
+        create: (_) => AvailableFieldsProvider(),
+        child: Consumer<AvailableFieldsProvider>(
+          builder: (context, provider, _) {
+            if (!provider.isLoading &&
+                !provider.hasLoaded &&
+                provider.errorMessage == null) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+
+                provider.loadAvailableFields(
+                  date: widget.eventData?['date'] ?? '',
+                  time: widget.eventData?['time'] ?? '',
+                  location: widget.eventData?['location'],
+                  sport: widget.eventData?['sport'],
+                );
+              });
+            }
+
+            // Loading state
+            if (provider.isLoading) {
+              return const Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CircularProgressIndicator(),
+                    SizedBox(height: 16),
+                    Text('Buscando canchas disponibles...'),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '${widget.eventData?['date'] ?? '8/3/2025'} | ${widget.eventData?['time'] ?? '12:30'} hs | ${widget.eventData?['duration'] ?? '90'} min',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 14,
-                  ),
+              );
+            }
+
+            // Error state
+            if (provider.errorMessage != null) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      size: 64,
+                      color: Colors.red[300],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Error al cargar canchas',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.red[700],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Text(
+                        provider.errorMessage!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.grey),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () {
+                        provider.clearFields(); // 🔑 Limpiar estado antes de recargar
+                        provider.loadAvailableFields(
+                          date: widget.eventData?['date'] ?? '',
+                          time: widget.eventData?['time'] ?? '',
+                          location: widget.eventData?['location'],
+                          sport: widget.eventData?['sport'],
+                        );
+                      },
+                      child: const Text('Reintentar'),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: ListView(
+              );
+            }
+
+            // Empty state - 🔑 SOLO mostrar si ya cargó y no hay resultados
+            if (provider.hasLoaded && provider.availableFields.isEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.sports_tennis,
+                      size: 64,
+                      color: Colors.grey,
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'No hay canchas disponibles',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Intenta con otra fecha u horario',
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () {
+                        provider.clearFields(); // 🔑 Limpiar estado antes de recargar
+                        provider.loadAvailableFields(
+                          date: widget.eventData?['date'] ?? '',
+                          time: widget.eventData?['time'] ?? '',
+                          location: widget.eventData?['location'],
+                          sport: widget.eventData?['sport'],
+                        );
+                      },
+                      child: const Text('Buscar de nuevo'),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            // Success state - Show the list of available fields
+            return Padding(
               padding: const EdgeInsets.all(16),
-              children: [
-                _buildCourtCard(
-                  'Megation',
-                  'cancha Futbol 11',
-                  '11 jugadores',
-                  '\$1000',
-                  '90 MIN',
-                  '${widget.eventData?['date'] ?? '8/3/2025'} - ${widget.eventData?['time'] ?? '12:30'} hs',
-                  'Puerto Madero',
-                ),
-                _buildCourtCard(
-                  'Club Atlético',
-                  'cancha Futbol 7',
-                  '7 jugadores',
-                  '\$800',
-                  '60 MIN',
-                  '${widget.eventData?['date'] ?? '8/3/2025'} - 14:00 hs',
-                  'Palermo',
-                ),
-                _buildCourtCard(
-                  'Deportivo Central',
-                  'cancha Futbol 11',
-                  '11 jugadores',
-                  '\$1200',
-                  '120 MIN',
-                  '${widget.eventData?['date'] ?? '8/3/2025'} - 16:30 hs',
-                  'Belgrano',
-                ),
-              ],
-            ),
-          ),
-        ],
+              child: ListView.builder(
+                itemCount: provider.availableFields.length,
+                itemBuilder: (context, index) {
+                  final field = provider.availableFields[index];
+                  return _buildCourtCard(
+                    field.name,
+                    field.sports.isNotEmpty ? field.sports.first.name : 'Deporte',
+                    field.capacity.toString(),
+                    '\$${field.costPerSlot}',
+                    '${widget.eventData?['duration'] ?? '90'} MIN',
+                    '${widget.eventData?['date'] ?? ''} - ${widget.eventData?['time'] ?? ''} hs',
+                    field.club.name.isNotEmpty ? field.club.name : field.club.location.locality,
+                  );
+                },
+              ),
+            );
+          },
+        ),
       ),
-      // Removemos la bottom navigation de esta pantalla
-      // bottomNavigationBar: AppBottomNavigation(
-      //   currentIndex: _currentIndex,
-      //   onTap: _onBottomNavTap,
-      // ),
     );
   }
 
@@ -205,12 +270,12 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardBackground,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: Colors.grey[300]!),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withValues(alpha: 0.1),
+            color: Colors.grey.withOpacity(0.1),
             spreadRadius: 1,
             blurRadius: 4,
             offset: const Offset(0, 2),
@@ -262,7 +327,7 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.successLight.withValues(alpha: 0.2),
+                      color: AppColors.success.withOpacity(0.2),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(

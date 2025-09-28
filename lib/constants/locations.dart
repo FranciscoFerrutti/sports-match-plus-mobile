@@ -1,4 +1,4 @@
-
+// todo ver con BD
 class Locations {
   static const List<String> locations = [
     'Chacarita',         'Paternal',          'Villa Crespo',
