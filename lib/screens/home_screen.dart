@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logging/logging.dart';
 import 'package:provider/provider.dart';
 import 'package:sportsmatch_plus/constants/route_names.dart';
 import 'package:sportsmatch_plus/providers/auth_provider.dart';
 import 'package:sportsmatch_plus/providers/event_list_provider.dart';
+import 'package:sportsmatch_plus/providers/sport_provider.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/bottom_navigation.dart';
 import 'package:sportsmatch_plus/widgets/empty_state.dart';
@@ -20,7 +22,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-
+  final Logger _logger = Logger('_HomeScreenState');
 
   @override
   void initState() {
@@ -30,6 +32,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _init() {
 
+  }
+
+  String _getSportName(BuildContext context, int sportId) {
+    final sportsProvider = context.read<SportProvider>();
+
+    try {
+      final sport = sportsProvider.sports.firstWhere(
+            (s) => s.id == sportId,
+        orElse: () => throw Exception('Sport con id $sportId no encontrado'),
+      );
+      return sport.name;
+    } catch (e) {
+      _logger.warning('No se encontró el sport con id $sportId: $e');
+      return 'Desconocido';
+    }
   }
 
   Widget _buildHomeContent(BuildContext context) {
@@ -72,7 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
               onTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Evento: ${event.sport} - ${event.location}'),
+                    content: Text('Evento: ${_getSportName(context, event.sportId)} - ${event.location}'),
                   ),
                 );
               },
@@ -147,6 +164,10 @@ class HomeScreenContent extends StatefulWidget {
 
 class _HomeScreenContentState extends State<HomeScreenContent> {
 
+  String _getSportName(int sportId){
+    return ""; //TODO
+  }
+
   Widget _buildHomeContent(BuildContext context) {
     final events = context.watch<EventListProvider>().events;
     return Scaffold(
@@ -187,7 +208,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
               onTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Evento: ${event.sport} - ${event.location}'),
+                    content: Text('Evento: ${_getSportName(event.sportId)} - ${event.location}'),
                   ),
                 );
               },

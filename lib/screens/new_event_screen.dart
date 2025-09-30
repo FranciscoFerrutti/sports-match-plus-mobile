@@ -4,9 +4,9 @@ import 'package:provider/provider.dart';
 import 'package:sportsmatch_plus/constants/expertise.dart';
 import 'package:sportsmatch_plus/constants/locations.dart';
 import 'package:sportsmatch_plus/constants/route_names.dart';
-import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/providers/event_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
+import 'package:sportsmatch_plus/providers/user_provider.dart';
 import 'package:sportsmatch_plus/screens/available_courts_screen.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
@@ -90,26 +90,37 @@ class _NewEventScreenState extends State<NewEventScreen> {
         .firstWhere(
           (s) => s.name.toLowerCase() == _selectedSport!.toLowerCase(),
       orElse: () => throw Exception('Deporte no encontrado'),
-    )
-        .id;
+    ).id;
 
-    final event = Event(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      sport: sportId.toString(),
-      level: _selectedLevel!,
-      location: _selectedLocation!,
-      date: _dateController.text,
-      time: _timeController.text,
-      missingPlayers: _missingPlayers,
-      duration: _selectedDuration,
-      comments: _commentsController.text,
-      creatorName: '',
-      hasCourt: false,
-      createdAt: DateTime.now(),
-    );
+    final user = rootContext.read<UserProvider>().user;
+
+    //final event = Event(
+    //  id: DateTime.now().millisecondsSinceEpoch.toString(),
+    //  sport: sportId.toString(),
+    //  level: _selectedLevel!,
+    //  location: _selectedLocation!,
+    //  date: _dateController.text,
+    //  time: _timeController.text,
+    //  missingPlayers: _missingPlayers,
+    //  duration: _selectedDuration,
+    //  comments: _commentsController.text,
+    //  creatorName: '',
+    //  hasCourt: false,
+    //  createdAt: DateTime.now(),
+    //);
 
     _setLoading(true);
-    await rootContext.read<EventProvider>().createEvent(event);
+    await rootContext.read<EventProvider>().createEvent({
+      'owenerId': user?.id,
+      //'organizerType': - NO ORGANIZER TYPE because api server checks: `req.header('x-auth-type') === 'club' ? OrganizerType.CLUB : OrganizerType.USER`
+      'sportId': sportId,
+      'expertise': _selectedLevel,
+      'location': _selectedLocation,
+      'schedule': '', //TODO
+      'description': _commentsController.text,
+      'duration': _selectedDuration,
+      'remaining': _missingPlayers
+    });
     _setLoading(false);
 
     if (!mounted) return;

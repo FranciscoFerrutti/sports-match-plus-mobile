@@ -1,13 +1,17 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:logging/logging.dart';
 import 'package:sportsmatch_plus/constants/env_keys.dart';
 import 'package:sportsmatch_plus/models/field.dart';
 import 'package:sportsmatch_plus/models/court_availability.dart';
-import 'package:sportsmatch_plus/stores/secure_store.dart';
-import 'package:sportsmatch_plus/models/RawField.dart';
 
 class FieldService {
+  final Logger _logger = Logger('FieldService');
+  static final FieldService _instance = FieldService._internal();
+  factory FieldService() => _instance;
+  FieldService._internal();
+
   final String? _apiUrl = dotenv.env[EnvKeys.API_URL_KEY];
 
   // 🔧 Función para convertir fecha al formato correcto
@@ -23,12 +27,12 @@ class FieldService {
       }
       return date; // Si ya está en formato correcto, devolverlo tal como está
     } catch (e) {
-      print('error formatting date: $e');
+      _logger.severe('error formatting date: $e');
       return date;
     }
   }
 
-  Future<List<RawField>> getAvailableFields({
+  Future<List<Field>> getAvailableFields({
     required String date,
     required String time,
     String? location,
@@ -41,7 +45,7 @@ class FieldService {
 
     try {
       // Fetch all fields
-      print('📡 Fetching all fields...');
+      _logger.info('📡 Fetching all fields...');
       final fieldsRes = await http.get(
         Uri.parse('$_apiUrl/fields'),
         headers: {
@@ -49,26 +53,26 @@ class FieldService {
         },
       ).timeout(const Duration(seconds: 10));
 
-      print('📊 Fields response status: ${fieldsRes.statusCode}');
+      _logger.info('📊 Fields response status: ${fieldsRes.statusCode}');
 
       if (fieldsRes.statusCode >= 400) {
         throw Exception('Error fetching fields: ${fieldsRes.statusCode} - ${fieldsRes.body}');
       }
 
       final fieldsJson = jsonDecode(fieldsRes.body) as List;
-      print('🏟️ Found ${fieldsJson.length} total fields');
+      _logger.info('🏟️ Found ${fieldsJson.length} total fields');
 
       final fields = fieldsJson.map((e) {
         try {
-          return RawField.fromJson(e);
+          return Field.fromJson(e);
         } catch (parseError) {
-          print('error parsing field: $e');
-          print('parse error: $parseError');
+          _logger.severe('error parsing field: $e');
+          _logger.severe('parse error: $parseError');
           rethrow;
         }
       }).toList();
 
-      List<RawField> availableFields = [];
+      List<Field> availableFields = [];
 
       // 🔧 Formatear fecha correctamente
       final formattedDate = _formatDateForAPI(date);
@@ -86,7 +90,7 @@ class FieldService {
 
           final query = Uri(queryParameters: params).query;
           final availabilityUrl = '$_apiUrl/fields/${field.id}/availability?$query';
-          print('🔗 Availability URL: $availabilityUrl');
+          _logger.info('🔗 Availability URL: $availabilityUrl');
 
           final availRes = await http.get(
             Uri.parse(availabilityUrl),
@@ -101,20 +105,20 @@ class FieldService {
 
           // En el método getAvailableFields, después de obtener la respuesta:
 
-          print('📄 Availability response: ${availRes.body}');
+          _logger.info('📄 Availability response: ${availRes.body}');
           final slotsJson = jsonDecode(availRes.body) as List;
 
       // 🔧 Agregar debugging para cada slot
           for (var slotData in slotsJson) {
-            print('🔍 Processing slot: $slotData');
+            _logger.info('🔍 Processing slot: $slotData');
           }
 
           final slots = slotsJson.map((e) {
             try {
               return CourtAvailability.fromJson(e);
             } catch (parseError) {
-              print('error parsing slot: $e');
-              print('parse error: $parseError');
+              _logger.info('error parsing slot: $e');
+              _logger.info('parse error: $parseError');
               rethrow;
             }
           }).toList();
@@ -133,12 +137,43 @@ class FieldService {
         }
       }
 
-      print('available fields count: ${availableFields.length}');
+      _logger.info('available fields count: ${availableFields.length}');
       return availableFields;
 
     } catch (e) {
-      print(' Fatal error in getAvailableFields: $e');
+      _logger.info(' Fatal error in getAvailableFields: $e');
       rethrow;
     }
   }
+
+  Future<Field> getField(int fieldId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$_apiUrl/fields/$fieldId'),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> data = jsonDecode(response.body);
+
+        return Field.fromJson(data);
+      } else {
+        throw Exception(
+          'Error al obtener el campo $fieldId. '
+              'StatusCode: ${response.statusCode}, '
+              'Body: ${response.body}',
+        );
+      }
+    } on FormatException catch (e) {
+      // Error de parseo de JSON o validaciones en Field.fromJson
+      throw Exception('Error de formato al parsear Field $fieldId: $e');
+    } catch (e) {
+      // Cualquier otro error (timeout, conexión, etc.)
+      throw Exception('Error inesperado al obtener Field $fieldId: $e');
+    }
+  }
+
+
 }

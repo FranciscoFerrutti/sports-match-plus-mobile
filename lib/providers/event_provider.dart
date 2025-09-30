@@ -29,13 +29,13 @@ class EventProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> createEvent(Event event) async {
+  Future<bool> createEventOld(Event event) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      bool success = await _eventService.createEvent(event);
+      bool success = await _eventService.createEventOld(event);
       if (success) {
         _event = event; // Update the current event with the newly created one
       }
@@ -47,6 +47,24 @@ class EventProvider with ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  Future<Map<String, dynamic>> createEvent(Map<String, dynamic> eventData) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      Map<String, dynamic> createdEvent = await _eventService.createEvent(eventData);
+      return createdEvent;
+    } catch (e) {
+      _errorMessage = 'Error creando el evento';
+      rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+
   }
 
 }

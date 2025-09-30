@@ -1,91 +1,101 @@
 import 'package:intl/intl.dart';
+import 'participant.dart';
+import 'user.dart';
+import 'club.dart';
+
+enum OrganizerType { USER, CLUB }
 
 class Event {
-  final String id;
-  final String sport;
-  final String level;
-  final String location;
-  final String date;
-  final String time;
-  final int missingPlayers;
+  final int id;
+  final int ownerId;
+  final String description;
+  final int sportId;
   final int duration;
-  final String comments;
-  final String creatorName;
-  final bool hasCourt;
-  final String? courtName;
-  final String? courtPrice;
+  final DateTime schedule;
+  final String location;
+  final int expertise;
+  final int remaining;
+  final OrganizerType organizerType;
+  final int status;
+
+  final List<Participant> participants;
+
+  final User? userOwner;
+  final Club? clubOwner;
+
   final DateTime createdAt;
+  final DateTime updatedAt;
 
   Event({
     required this.id,
-    required this.sport,
-    required this.level,
-    required this.location,
-    required this.date,
-    required this.time,
-    required this.missingPlayers,
+    required this.ownerId,
+    required this.description,
+    required this.sportId,
     required this.duration,
-    required this.comments,
-    required this.creatorName,
-    this.hasCourt = false,
-    this.courtName,
-    this.courtPrice,
+    required this.schedule,
+    required this.location,
+    required this.expertise,
+    required this.remaining,
+    required this.organizerType,
+    required this.status,
+    this.participants = const [],
+    this.userOwner,
+    this.clubOwner,
     required this.createdAt,
+    required this.updatedAt,
   });
 
-  static Event fromJson(Map<String, dynamic> json) {
-    final schedule = json['schedule'] as String;
-    final dateTime = DateTime.parse(schedule);
-    final formattedDate = DateFormat('dd/MM/yyyy').format(dateTime);
-    final formattedTime = DateFormat('HH:mm').format(dateTime);
+  /// Derived values for UI (formatted date/time)
+  String get formattedDate => DateFormat('dd/MM/yyyy').format(schedule);
+  String get formattedTime => DateFormat('HH:mm').format(schedule);
 
+  /// JSON deserialization
+  static Event fromJson(Map<String, dynamic> json) {
     return Event(
-      id: json['id'] as String,
-      sport: (json['sportId'] ?? '').toString(),
-      level: (json['expertise'] ?? '').toString(),
-      location: json['location'] as String,
-      date: formattedDate,
-      time: formattedTime,
-      missingPlayers: int.tryParse(json['remaining'].toString()) ?? 0,
+      id: json['id'] as int,
+      ownerId: json['ownerId'] as int,
+      description: json['description'] as String? ?? '',
+      sportId: json['sportId'] as int,
       duration: json['duration'] as int,
-      comments: json['description'] as String,
-      creatorName: json['owner']?['firstName'] ?? '',
-      hasCourt: false, // TODO: create court logic
-      courtName: null,
-      courtPrice: null,
-      createdAt: dateTime,
+      schedule: DateTime.parse(json['schedule']),
+      location: json['location'] as String,
+      expertise: json['expertise'] as int,
+      remaining: json['remaining'] is String
+          ? int.tryParse(json['remaining']) ?? 0
+          : json['remaining'] as int,
+      organizerType: (json['organizerType'] as String).toUpperCase() == 'CLUB'
+          ? OrganizerType.CLUB
+          : OrganizerType.USER,
+      status: json['status'] as int,
+      participants: (json['participants'] as List<dynamic>? ?? [])
+          .map((p) => Participant.fromJson(p))
+          .toList(),
+      userOwner: json['userOwner'] != null ? User.fromJson(json['userOwner']) : null,
+      clubOwner: json['clubOwner'] != null ? Club.fromJson(json['clubOwner']) : null,
+      createdAt: DateTime.parse(json['created_at']),
+      updatedAt: DateTime.parse(json['updated_at']),
     );
   }
 
+  /// JSON serialization (for API requests)
   Map<String, dynamic> toJson() {
-    final formattedDate = DateFormat('yyyy-MM-dd').format(DateFormat('dd/MM/yyyy').parse(date));
-    return {
-      'sportId': sport,
-      'expertise': int.tryParse(level) ?? 1,
-      'location': location,
-      'schedule': '$formattedDate $time',
-      'description': comments,
-      'remaining': missingPlayers,
-      'duration': duration,
-    };
-  }
-
-  Map<String, dynamic> toMap() {
     return {
       'id': id,
-      'sport': sport,
-      'level': level,
-      'location': location,
-      'date': date,
-      'time': time,
-      'missingPlayers': missingPlayers,
+      'ownerId': ownerId,
+      'description': description,
+      'sportId': sportId,
       'duration': duration,
-      'comments': comments,
-      'creatorName': creatorName,
-      'hasCourt': hasCourt,
-      'courtName': courtName,
-      'courtPrice': courtPrice,
-      'createdAt': createdAt.toIso8601String(),
+      'schedule': schedule.toIso8601String(),
+      'location': location,
+      'expertise': expertise,
+      'remaining': remaining,
+      'organizerType': organizerType.name,
+      'status': status,
+      'participants': participants.map((p) => p.toJson()).toList(),
+      'userOwner': userOwner?.toJson(),
+      'clubOwner': clubOwner?.toJson(),
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
     };
   }
 }

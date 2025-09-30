@@ -85,7 +85,7 @@ class EventService {
     }
   }
 
-  Future<bool> createEvent(Event event) async {
+  Future<bool> createEventOld(Event event) async {
     final endpoint = '/events';
     final eventJson = event.toJson();
     final response = await _authenticatedFetch(endpoint, method: 'POST', body: eventJson);
@@ -96,6 +96,31 @@ class EventService {
     }
 
     return true;
+  }
+
+  /// Crea un nuevo evento y devuelve los datos del evento creado como un mapa.
+  /// Lanza una excepción si la creación del evento falla o si la respuesta no se puede decodificar.
+  ///
+  /// @param eventData Mapa con los datos del evento a crear.
+  ///
+  /// @return Map\<String, dynamic\> con los datos del evento creado.
+  ///
+  Future<Map<String, dynamic>> createEvent(Map<String, dynamic> eventData) async {
+    final endpoint = '/events';
+    final response = await _authenticatedFetch(endpoint, method: 'POST', body: eventData);
+
+    if (response == null || response.statusCode >= 400) {
+      _logger.severe('Error creating event: ${response?.statusCode}');
+      throw Exception('Failed to create event');
+    }
+
+    try {
+      final json = jsonDecode(response.body);
+      return json as Map<String, dynamic>;
+    } catch (e) {
+      _logger.severe('Failed to decode JSON: $e');
+      throw Exception('Failed to decode create event response');
+    }
   }
 }
 

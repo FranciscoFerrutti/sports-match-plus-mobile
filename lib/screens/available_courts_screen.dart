@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:sportsmatch_plus/models/field.dart';
 import 'package:sportsmatch_plus/providers/event_provider.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
-import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 import 'package:provider/provider.dart';
-import 'package:sportsmatch_plus/providers/available_fields_provider.dart';
-import 'package:sportsmatch_plus/models/RawField.dart';
+import 'package:sportsmatch_plus/providers/fields_provider.dart';
 
 class AvailableCourtsScreen extends StatefulWidget {
   final Map<String, dynamic>? eventData;
@@ -33,25 +32,13 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
 
   void _bookCourt(String courtName, String price) {
     if (widget.eventData != null) {
-      final event = Event(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        sport: widget.eventData!['sport'],
-        level: widget.eventData!['level'],
-        location: widget.eventData!['location'],
-        date: widget.eventData!['date'],
-        time: widget.eventData!['time'],
-        missingPlayers: widget.eventData!['missingPlayers'],
-        duration: widget.eventData!['duration'],
-        comments: widget.eventData!['comments'] ?? '',
-        creatorName: 'Fran Ferr',
-        hasCourt: true,
-        courtName: courtName,
-        courtPrice: price,
-        createdAt: DateTime.now(),
-      );
 
       _setLoading(true);
-      _eventProvider.createEvent(event);
+      //_eventProvider.createEvent(
+      //  {
+      //
+      //  }
+      //);
       _setLoading(false);
     }
 
@@ -111,9 +98,13 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
         title: 'Canchas Disponibles',
         showBackButton: true,
       ),
-      body: ChangeNotifierProvider(
-        create: (_) => AvailableFieldsProvider(),
-        child: Consumer<AvailableFieldsProvider>(
+      body: MultiProvider(
+        providers: [
+          ChangeNotifierProvider<FieldsProvider>(
+            create: (_) => FieldsProvider(),
+          ),
+        ],
+        child: Consumer<FieldsProvider>(
           builder: (context, provider, _) {
             if (!provider.isLoading &&
                 !provider.hasLoaded &&
@@ -238,15 +229,32 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
               child: ListView.builder(
                 itemCount: provider.availableFields.length,
                 itemBuilder: (context, index) {
-                  final field = provider.availableFields[index];
+                  final Field field = provider.availableFields[index];
+
+                  final String clubDisplayName;
+                  if (field.club != null) {
+                    if (field.club!.name.isNotEmpty) {
+                      clubDisplayName = field.club!.name;
+                    } else if (field.club!.location != null &&
+                        field.club!.location!.locality.isNotEmpty) {
+                      clubDisplayName = field.club!.location!.locality;
+                    } else {
+                      clubDisplayName = 'Club sin nombre';
+                    }
+                  } else {
+                    clubDisplayName = 'Club desconocido';
+                  }
+
                   return _buildCourtCard(
                     field.name,
-                    field.sports.isNotEmpty ? field.sports.first.name : 'Deporte',
+                    field.sportsOrEmpty.isNotEmpty
+                        ? field.sportsOrEmpty.first.name
+                        : 'Deporte',
                     field.capacity.toString(),
                     '\$${field.costPerSlot}',
                     '${widget.eventData?['duration'] ?? '90'} MIN',
                     '${widget.eventData?['date'] ?? ''} - ${widget.eventData?['time'] ?? ''} hs',
-                    field.club.name.isNotEmpty ? field.club.name : field.club.location.locality,
+                    clubDisplayName,
                   );
                 },
               ),
