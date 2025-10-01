@@ -5,13 +5,13 @@ class Field {
   final int id;
   final String name;
   final String? description;
-  final double costPerSlot;
+  final double cost;
   final int capacity;
   final int clubId;
   final Club? club; // relación opcional
   final List<Sport>? sports; // relación muchos a muchos
-  final DateTime createdAt;
-  final DateTime updatedAt;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
   final int slotDuration;
 
   List<Sport> get sportsOrEmpty => sports != null ? List.unmodifiable(sports!) : const [];
@@ -20,7 +20,7 @@ class Field {
     required this.id,
     required this.name,
     this.description,
-    required this.costPerSlot,
+    required this.cost,
     required this.capacity,
     required this.clubId,
     this.club,
@@ -33,9 +33,8 @@ class Field {
   factory Field.fromJson(Map<String, dynamic> json) {
     try {
       // Validar campos obligatorios
-      if (json['id'] == null || json['name'] == null || json['cost_per_slot'] == null ||
+      if (json['id'] == null || json['name'] == null || json['cost'] == null ||
           json['capacity'] == null || json['club_id'] == null ||
-          json['created_at'] == null || json['updated_at'] == null ||
           json['slot_duration'] == null) {
         throw const FormatException("Faltan campos obligatorios en Field.fromJson");
       }
@@ -44,8 +43,8 @@ class Field {
         id: json['id'] is int ? json['id'] : int.parse(json['id'].toString()),
         name: json['name'] as String,
         description: json['description'] as String?,
-        costPerSlot: double.tryParse(json['cost_per_slot'].toString()) ??
-            (throw const FormatException("El campo cost_per_slot no es numérico válido")),
+        cost: double.tryParse(json['cost'].toString()) ??
+            (throw const FormatException("El campo cost no es numérico válido")),
         capacity: json['capacity'] is int ? json['capacity'] : int.parse(json['capacity'].toString()),
         clubId: json['club_id'] is int ? json['club_id'] : int.parse(json['club_id'].toString()),
         club: json['club'] != null
@@ -56,10 +55,8 @@ class Field {
             .map((s) => Sport.fromJson(s as Map<String, dynamic>))
             .toList()
             : [],
-        createdAt: DateTime.tryParse(json['created_at'].toString()) ??
-            (throw const FormatException("Fecha inválida en created_at")),
-        updatedAt: DateTime.tryParse(json['updated_at'].toString()) ??
-            (throw const FormatException("Fecha inválida en updated_at")),
+        createdAt: DateTime.tryParse(json['created_at'].toString()),
+        updatedAt: DateTime.tryParse(json['updated_at'].toString()),
         slotDuration: json['slot_duration'] is int
             ? json['slot_duration']
             : int.parse(json['slot_duration'].toString()),
@@ -73,11 +70,11 @@ class Field {
     final Map<String, dynamic> data = {
       'id': id,
       'name': name,
-      'cost_per_slot': costPerSlot,
+      'cost': cost,
       'capacity': capacity,
       'club_id': clubId,
-      'created_at': createdAt.toIso8601String(),
-      'updated_at': updatedAt.toIso8601String(),
+      'created_at': createdAt?.toIso8601String(),
+      'updated_at': updatedAt?.toIso8601String(),
       'slot_duration': slotDuration,
     };
 
@@ -93,5 +90,34 @@ class Field {
 
     return data;
   }
+
+  Field copyWith({
+    int? id,
+    String? name,
+    String? description,
+    double? cost,
+    int? capacity,
+    int? clubId,
+    Club? club,
+    List<Sport>? sports,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    int? slotDuration,
+  }) {
+    return Field(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      cost: cost ?? this.cost,
+      capacity: capacity ?? this.capacity,
+      clubId: clubId ?? this.clubId,
+      club: club ?? this.club,
+      sports: sports ?? this.sports,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      slotDuration: slotDuration ?? this.slotDuration,
+    );
+  }
+
 
 }
