@@ -48,7 +48,7 @@ class _LoginScreenState extends State<LoginScreen> {
             backgroundColor: AppColors.successDark,
           ),
         );
-        context.goNamed(RouteNames.home);
+        context.go('/');
       }
     } else {
       _logger.warning('Error al iniciar sesión: ${authProvider.errorMessage}');

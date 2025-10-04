@@ -48,6 +48,21 @@ class _NewEventScreenState extends State<NewEventScreen> {
   }
 
   // -----------------------------
+  // Time slots generation
+  // -----------------------------
+  List<String> _generateTimeSlots() {
+    final slots = <String>[];
+    for (int hour = 0; hour < 24; hour++) {
+      for (int minute in [0, 30]) {
+        final hourStr = hour.toString().padLeft(2, '0');
+        final minuteStr = minute.toString().padLeft(2, '0');
+        slots.add('$hourStr:$minuteStr');
+      }
+    }
+    return slots;
+  }
+
+  // -----------------------------
   // Validation
   // -----------------------------
   bool _validateForm() {
@@ -80,6 +95,40 @@ class _NewEventScreenState extends State<NewEventScreen> {
     );
   }
 
+  int _expertiseLabelToValue(String label) {
+    switch (label.toLowerCase()) {
+      case 'principiante':
+        return 0;
+      case 'intermedio':
+        return 1;
+      case 'avanzado':
+        return 2;
+      case 'profesional':
+        return 3;
+      default:
+        throw Exception('Nivel de experiencia desconocido: $label');
+    }
+  }
+
+  DateTime buildSchedule(String dateStr, String timeStr) {
+    // dateStr: "13/10/2025"
+    // timeStr: "11:00"
+
+    // separar fecha
+    final dateParts = dateStr.split('/');
+    final day = int.parse(dateParts[0]);
+    final month = int.parse(dateParts[1]);
+    final year = int.parse(dateParts[2]);
+
+    // separar hora
+    final timeParts = timeStr.split(':');
+    final hour = int.parse(timeParts[0]);
+    final minute = int.parse(timeParts[1]);
+
+    // crear DateTime local
+    return DateTime(year, month, day, hour, minute);
+  }
+
   // -----------------------------
   // Event creation
   // -----------------------------
@@ -94,29 +143,15 @@ class _NewEventScreenState extends State<NewEventScreen> {
 
     final user = rootContext.read<UserProvider>().user;
 
-    //final event = Event(
-    //  id: DateTime.now().millisecondsSinceEpoch.toString(),
-    //  sport: sportId.toString(),
-    //  level: _selectedLevel!,
-    //  location: _selectedLocation!,
-    //  date: _dateController.text,
-    //  time: _timeController.text,
-    //  missingPlayers: _missingPlayers,
-    //  duration: _selectedDuration,
-    //  comments: _commentsController.text,
-    //  creatorName: '',
-    //  hasCourt: false,
-    //  createdAt: DateTime.now(),
-    //);
+    int selectedLevelInt = _expertiseLabelToValue(_selectedLevel!);
+    DateTime schedule = buildSchedule(_dateController.text, _timeController.text);
 
     _setLoading(true);
     await rootContext.read<EventProvider>().createEvent({
-      'owenerId': user?.id,
-      //'organizerType': - NO ORGANIZER TYPE because api server checks: `req.header('x-auth-type') === 'club' ? OrganizerType.CLUB : OrganizerType.USER`
       'sportId': sportId,
-      'expertise': _selectedLevel,
+      'expertise': selectedLevelInt,
       'location': _selectedLocation,
-      'schedule': '', //TODO
+      'schedule': schedule.toIso8601String(),
       'description': _commentsController.text,
       'duration': _selectedDuration,
       'remaining': _missingPlayers
@@ -125,7 +160,7 @@ class _NewEventScreenState extends State<NewEventScreen> {
 
     if (!mounted) return;
     _showSuccessDialog(
-      rootContext: rootContext, // 👈 importante, este es el de la pantalla principal
+      rootContext: rootContext,
       title: "Evento creado",
       message: "Tu evento se creó correctamente.",
     );
@@ -163,6 +198,7 @@ class _NewEventScreenState extends State<NewEventScreen> {
   }) {
     showDialog(
       context: rootContext,
+      barrierDismissible: false,
       builder: (dialogCtx) {
         return AlertDialog(
           title: Row(
@@ -176,13 +212,11 @@ class _NewEventScreenState extends State<NewEventScreen> {
           actions: [
             ElevatedButton(
               onPressed: () {
-                // 1. Cerrar el diálogo
                 Navigator.of(dialogCtx).pop();
-
-                // 2. Esperar a que el diálogo termine de cerrarse
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (rootContext.mounted) {
-                    rootContext.goNamed(RouteNames.home);
+                    rootContext.go('/');
+                    //rootContext.goNamed(RouteNames.home);
                   }
                 });
               },
@@ -193,7 +227,6 @@ class _NewEventScreenState extends State<NewEventScreen> {
       },
     );
   }
-
 
   void _pickMissingPlayersNumberDialog() {
     final numberController = TextEditingController();
@@ -213,7 +246,7 @@ class _NewEventScreenState extends State<NewEventScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(), // solo cerrar
+              onPressed: () => Navigator.of(dialogCtx).pop(),
               child: const Text('Cancelar'),
             ),
             ElevatedButton(
@@ -221,7 +254,7 @@ class _NewEventScreenState extends State<NewEventScreen> {
                 final number = int.tryParse(numberController.text);
                 if (number != null && number > 0 && number <= 50) {
                   setState(() => _missingPlayers = number);
-                  Navigator.of(dialogCtx).pop(); // cerrar al confirmar
+                  Navigator.of(dialogCtx).pop();
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
@@ -237,6 +270,78 @@ class _NewEventScreenState extends State<NewEventScreen> {
         );
       },
     );
+  }
+
+  // 🔧 Custom time picker with 30-minute intervals
+  Future<void> _showTimeSlotPicker() async {
+    final timeSlots = _generateTimeSlots();
+
+    final selectedTime = await showDialog<String>(
+      context: context,
+      builder: (dialogCtx) {
+        return Dialog(
+          child: Container(
+            constraints: const BoxConstraints(maxHeight: 500),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Selecciona una hora',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.of(dialogCtx).pop(),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: timeSlots.length,
+                    itemBuilder: (context, index) {
+                      final time = timeSlots[index];
+                      final isSelected = _timeController.text == time;
+
+                      return ListTile(
+                        title: Text(
+                          time,
+                          style: TextStyle(
+                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                            color: isSelected ? AppColors.primary : null,
+                          ),
+                        ),
+                        trailing: isSelected
+                            ? Icon(Icons.check, color: AppColors.primary)
+                            : null,
+                        selected: isSelected,
+                        selectedTileColor: AppColors.primary.withOpacity(0.1),
+                        onTap: () => Navigator.of(dialogCtx).pop(time),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (selectedTime != null) {
+      setState(() {
+        _timeController.text = selectedTime;
+      });
+    }
   }
 
   // -----------------------------
@@ -392,15 +497,7 @@ class _NewEventScreenState extends State<NewEventScreen> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           suffixIcon: const Icon(Icons.access_time),
         ),
-        onTap: () async {
-          final time = await showTimePicker(
-            context: context,
-            initialTime: TimeOfDay.now(),
-          );
-          if (time != null) {
-            _timeController.text = '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
-          }
-        },
+        onTap: _showTimeSlotPicker, // 🔧 Usar el nuevo picker personalizado
       ),
     ],
   );
