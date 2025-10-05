@@ -67,6 +67,188 @@ class EventService {
     }
   }
 
+  /// Fetch events created by user with pagination
+  /// userId can be a String like "1" or "123"
+  Future<Map<String, dynamic>> fetchUserCreatedEvents({
+    required String userId, // 🔧 Changed from int to String
+    int page = 0,
+    int limit = 20,
+  }) async {
+
+    final endpoint = '/events?userId=$userId&page=$page&limit=$limit';
+    final response = await _authenticatedFetch(endpoint);
+
+    if (response == null) {
+      throw Exception('No response from server');
+    }
+
+
+
+    if (response.statusCode >= 400) {
+      throw Exception('Server error: ${response.statusCode}');
+    }
+
+    try {
+      dynamic json;
+      try {
+        json = jsonDecode(response.body);
+      } catch (e) {
+        throw Exception('Invalid JSON response');
+      }
+
+      List<dynamic> itemsList = [];
+
+      if (json is List) {
+
+        itemsList = json;
+      } else if (json is Map) {
+
+
+        if (json.containsKey('items')) {
+
+          itemsList = json['items'] as List;
+        } else if (json.containsKey('events')) {
+
+          itemsList = json['events'] as List;
+        } else if (json.containsKey('data')) {
+
+          itemsList = json['data'] as List;
+        } else {
+          for (var key in json.keys) {
+            if (json[key] is List) {
+
+              itemsList = json[key] as List;
+              break;
+            }
+          }
+        }
+      }
+
+
+
+      final events = <Event>[];
+      for (var i = 0; i < itemsList.length; i++) {
+        try {
+          final event = Event.fromJson(itemsList[i]);
+          events.add(event);
+        } catch (e, stackTrace) {
+          _logger.severe('Failed to parse event $i: $e', e, stackTrace);
+        }
+      }
+
+
+      return {
+        'events': events,
+        'total': json is Map ? (json['total'] ?? events.length) : events.length,
+        'page': json is Map ? (json['page'] ?? page) : page,
+        'limit': json is Map ? (json['limit'] ?? limit) : limit,
+        'hasMore': events.length >= limit,
+      };
+    } catch (e, stackTrace) {
+      throw Exception('Failed to decode events data: $e');
+    }
+  }
+
+  // /// Fetch events where user is participant with pagination
+  // Future<Map<String, dynamic>> fetchUserParticipatingEvents({
+  //   required String userId, // 🔧 Changed from int to String
+  //   int page = 0,
+  //   int limit = 20,
+  // }) async {
+  //   print('🔍 Fetching user participating events: userId=$userId, page=$page, limit=$limit');
+  //
+  //   final endpoint = '/events?participantId=$userId&page=$page&limit=$limit';
+  //   print('🔗 Full URL: $_apiUrl$endpoint');
+  //
+  //   final response = await _authenticatedFetch(endpoint);
+  //
+  //   if (response == null) {
+  //     print('❌ Response is null');
+  //     throw Exception('No response from server');
+  //   }
+  //
+  //   print('📊 Response status: ${response.statusCode}');
+  //   print('📄 Raw response body: ${response.body}');
+  //
+  //   if (response.statusCode >= 400) {
+  //     print('❌ Error response: ${response.body}');
+  //     throw Exception('Server error: ${response.statusCode}');
+  //   }
+  //
+  //   try {
+  //     dynamic json;
+  //     try {
+  //       json = jsonDecode(response.body);
+  //       print('✅ JSON decoded successfully');
+  //       print('🔍 JSON type: ${json.runtimeType}');
+  //       print('🔍 JSON keys: ${json is Map ? json.keys.toList() : "Not a map"}');
+  //     } catch (e) {
+  //       print('❌ Failed to decode JSON: $e');
+  //       throw Exception('Invalid JSON response');
+  //     }
+  //
+  //     List<dynamic> itemsList = [];
+  //
+  //     if (json is List) {
+  //       print('📋 Response is a direct array');
+  //       itemsList = json;
+  //     } else if (json is Map) {
+  //       print('📋 Response is an object, checking keys...');
+  //
+  //       if (json.containsKey('items')) {
+  //         print('✅ Found "items" key');
+  //         itemsList = json['items'] as List;
+  //       } else if (json.containsKey('events')) {
+  //         print('✅ Found "events" key');
+  //         itemsList = json['events'] as List;
+  //       } else if (json.containsKey('data')) {
+  //         print('✅ Found "data" key');
+  //         itemsList = json['data'] as List;
+  //       } else {
+  //         print('⚠️ No known array key found. Available keys: ${json.keys.toList()}');
+  //         for (var key in json.keys) {
+  //           if (json[key] is List) {
+  //             print('✅ Found array at key: $key');
+  //             itemsList = json[key] as List;
+  //             break;
+  //           }
+  //         }
+  //       }
+  //     }
+  //
+  //     print('📊 Found ${itemsList.length} raw items');
+  //
+  //     final events = <Event>[];
+  //     for (var i = 0; i < itemsList.length; i++) {
+  //       try {
+  //         print('🔍 Parsing event $i');
+  //         final event = Event.fromJson(itemsList[i]);
+  //         events.add(event);
+  //         print('✅ Event $i parsed successfully');
+  //       } catch (e, stackTrace) {
+  //         print('❌ Failed to parse event $i: $e');
+  //         print('📍 Stack trace: $stackTrace');
+  //       }
+  //     }
+  //
+  //     print('✅ Successfully parsed ${events.length} events');
+  //
+  //     return {
+  //       'events': events,
+  //       'total': json is Map ? (json['total'] ?? events.length) : events.length,
+  //       'page': json is Map ? (json['page'] ?? page) : page,
+  //       'limit': json is Map ? (json['limit'] ?? limit) : limit,
+  //       'hasMore': events.length >= limit,
+  //     };
+  //   } catch (e, stackTrace) {
+  //     print('💥 Fatal error in fetchUserParticipatingEvents: $e');
+  //     print('📍 Stack trace: $stackTrace');
+  //     throw Exception('Failed to decode events data: $e');
+  //   }
+  //
+  // }
+
+
   Future<Event> fetchEventById(String eventId) async {
     final endpoint = '/events/$eventId';
     final response = await _authenticatedFetch(endpoint);
@@ -123,4 +305,3 @@ class EventService {
     }
   }
 }
-

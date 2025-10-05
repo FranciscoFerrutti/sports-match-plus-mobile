@@ -12,6 +12,7 @@ import 'package:sportsmatch_plus/widgets/empty_state.dart';
 import 'package:sportsmatch_plus/widgets/event_card.dart';
 import 'package:sportsmatch_plus/providers/filter_provider.dart';
 
+//TODO fijaerte en la app de las chicas si en esta panatalla hya un buscador de veentos o q onda la home screen  await fetchNearEvents(currUser.id, filters); ????
 
 // Pantalla completa (para navegación directa desde login)
 class HomeScreen extends StatefulWidget {

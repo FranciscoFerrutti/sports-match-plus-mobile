@@ -166,7 +166,7 @@ class User {
 
   static User fromJson(Map<String, dynamic> json) {
     return User(
-      id: json['id'] ?? '',
+      id:  json['id'].toString() as String ?? '',
       firstName: json['firstName'] ?? '',
       lastName: json['lastName'] ?? '',
       email: json['email'] ?? '',
