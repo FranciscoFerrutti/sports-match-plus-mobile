@@ -20,7 +20,7 @@ class EventListProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      _events = await _eventService.fetchEvents(userId, queryString: queryString);
+      _events = await _eventService.fetchEventsByUser(userId, queryString: queryString);
     } catch (e) {
       _errorMessage = 'Error cargando los eventos';
     } finally {

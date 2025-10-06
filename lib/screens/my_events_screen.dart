@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/event_card.dart';
@@ -7,6 +8,8 @@ import 'package:sportsmatch_plus/providers/user_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
 import 'package:sportsmatch_plus/services/event_service.dart';
 import 'package:sportsmatch_plus/models/event.dart';
+
+import '../constants/route_names.dart';
 
 // Pantalla completa (para navegación directa)
 class MyEventsScreen extends StatelessWidget {
@@ -32,9 +35,13 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
   final EventService _eventService = EventService();
   bool _isInitialized = false;
 
+  // Pagination settings
+  static const int ITEMS_PER_PAGE = 4;
+
   // Created events state
   List<Event> _createdEvents = [];
   bool _isLoadingCreated = false;
+  bool _isLoadingMoreCreated = false;
   String? _createdError;
   int _createdPage = 0;
   bool _hasMoreCreated = true;
@@ -43,6 +50,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
   // Participating events state
   List<Event> _participatingEvents = [];
   bool _isLoadingParticipating = false;
+  bool _isLoadingMoreParticipating = false;
   String? _participatingError;
   int _participatingPage = 0;
   bool _hasMoreParticipating = true;
@@ -58,7 +66,6 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
       _initializeData();
     });
 
-    // Setup pagination listeners
     _createdScrollController.addListener(_onCreatedScroll);
     _participatingScrollController.addListener(_onParticipatingScroll);
   }
@@ -75,8 +82,8 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
       final user = context.read<UserProvider>().user;
       if (user != null) {
         await Future.wait([
-          _loadCreatedEvents(user.id),
-          _loadParticipatingEvents(user.id),
+          _loadCreatedEvents(user.id, reset: true),
+          _loadParticipatingEvents(user.id, reset: true),
         ]);
       }
 
@@ -84,46 +91,49 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
         _isInitialized = true;
       });
     } catch (e) {
-      print('Error initializing my events screen: $e');
       setState(() {
         _isInitialized = true;
       });
     }
   }
 
+  // Detect when user scrolls to bottom of created events
   void _onCreatedScroll() {
     if (_createdScrollController.position.pixels >=
-        _createdScrollController.position.maxScrollExtent * 0.8) {
-      if (_hasMoreCreated && !_isLoadingCreated) {
+        _createdScrollController.position.maxScrollExtent * 0.85) {
+      if (_hasMoreCreated && !_isLoadingCreated && !_isLoadingMoreCreated) {
         final user = context.read<UserProvider>().user;
         if (user != null) {
-          _loadCreatedEvents(user.id, loadMore: true);
+          _loadCreatedEvents(user.id, reset: false);
         }
       }
     }
   }
 
+  // Detect when user scrolls to bottom of participating events
   void _onParticipatingScroll() {
     if (_participatingScrollController.position.pixels >=
-        _participatingScrollController.position.maxScrollExtent * 0.8) {
-      if (_hasMoreParticipating && !_isLoadingParticipating) {
+        _participatingScrollController.position.maxScrollExtent * 0.85) {
+      if (_hasMoreParticipating && !_isLoadingParticipating && !_isLoadingMoreParticipating) {
         final user = context.read<UserProvider>().user;
         if (user != null) {
-          _loadParticipatingEvents(user.id, loadMore: true);
+          _loadParticipatingEvents(user.id, reset: false);
         }
       }
     }
   }
 
-  Future<void> _loadCreatedEvents(String userId, {bool loadMore = false}) async {
-    if (_isLoadingCreated) return;
+  Future<void> _loadCreatedEvents(String userId, {required bool reset}) async {
+    if (_isLoadingCreated || _isLoadingMoreCreated) return;
 
     setState(() {
-      _isLoadingCreated = true;
-      _createdError = null;
-      if (!loadMore) {
+      if (reset) {
+        _isLoadingCreated = true;
         _createdEvents = [];
         _createdPage = 0;
+        _createdError = null;
+      } else {
+        _isLoadingMoreCreated = true;
       }
     });
 
@@ -132,22 +142,26 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
       final result = await _eventService.fetchUserCreatedEvents(
         userId: userId,
         page: _createdPage,
-        limit: 10, // Changed from 2 to 10 for production use
+        limit: ITEMS_PER_PAGE,
       );
+
       final newEvents = result['events'] as List<Event>;
+      final hasMore = result['hasMore'] ?? false;
 
       setState(() {
-        if (loadMore) {
-          _createdEvents.addAll(newEvents);
-        } else {
+        if (reset) {
           _createdEvents = newEvents;
+        } else {
+          _createdEvents.addAll(newEvents);
         }
 
-        _hasMoreCreated = result['hasMore'] ?? false;
+        _hasMoreCreated = hasMore;
 
+        // Only increment page if we got new events
         if (newEvents.isNotEmpty) {
           _createdPage++;
         }
+
       });
     } catch (e) {
       setState(() {
@@ -156,58 +170,60 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     } finally {
       setState(() {
         _isLoadingCreated = false;
+        _isLoadingMoreCreated = false;
       });
     }
   }
 
-  Future<void> _loadParticipatingEvents(String userId,
-      {bool loadMore = false}) async {
-    if (_isLoadingParticipating) return;
+  Future<void> _loadParticipatingEvents(String userId, {required bool reset}) async {
+    if (_isLoadingParticipating || _isLoadingMoreParticipating) return;
 
     setState(() {
-      _isLoadingParticipating = true;
-      _participatingError = null;
-      if (!loadMore) {
+      if (reset) {
+        _isLoadingParticipating = true;
         _participatingEvents = [];
         _participatingPage = 0;
+        _participatingError = null;
+      } else {
+        _isLoadingMoreParticipating = true;
       }
     });
 
-    // try {
-    //   print('📥 Loading participating events - Page: $_participatingPage');
-    //
-    //   final result = await _eventService.fetchUserParticipatingEvents(
-    //     userId: userId,
-    //     page: _participatingPage,
-    //     limit: 10,
-    //   );
-    //
-    //   final newEvents = result['events'] as List<Event>;
-    //   print('📋 Participating events count: ${newEvents.length}');
-    //
-    //   setState(() {
-    //     if (loadMore) {
-    //       _participatingEvents.addAll(newEvents);
-    //     } else {
-    //       _participatingEvents = newEvents;
-    //     }
-    //
-    //     _hasMoreParticipating = result['hasMore'] ?? false;
-    //
-    //     if (newEvents.isNotEmpty) {
-    //       _participatingPage++;
-    //     }
-    //   });
-    // } catch (e) {
-    //   print('❌ Error loading participating events: $e');
-    //   setState(() {
-    //     _participatingError = 'Error cargando eventos: $e';
-    //   });
-    // } finally {
-    //   setState(() {
-    //     _isLoadingParticipating = false;
-    //   });
-    // }
+    try {
+
+      final result = await _eventService.fetchUserParticipatingEvents(
+        userId: userId,
+        page: _participatingPage,
+        limit: ITEMS_PER_PAGE,
+      );
+
+      final newEvents = result['events'] as List<Event>;
+      final hasMore = result['hasMore'] ?? false;
+
+      setState(() {
+        if (reset) {
+          _participatingEvents = newEvents;
+        } else {
+          _participatingEvents.addAll(newEvents);
+        }
+
+        _hasMoreParticipating = hasMore;
+
+        if (newEvents.isNotEmpty) {
+          _participatingPage++;
+        }
+
+      });
+    } catch (e) {
+      setState(() {
+        _participatingError = 'Error cargando eventos: $e';
+      });
+    } finally {
+      setState(() {
+        _isLoadingParticipating = false;
+        _isLoadingMoreParticipating = false;
+      });
+    }
   }
 
   @override
@@ -227,8 +243,16 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     }
 
     return Scaffold(
-      appBar: const CustomAppBar(
+      appBar: CustomAppBar(
         title: 'Mis Eventos',
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add, color: Colors.white),
+            onPressed: () {
+              context.go("/" +RouteNames.newEvent);
+            },
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -290,7 +314,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
               onPressed: () {
                 final user = context.read<UserProvider>().user;
                 if (user != null) {
-                  _loadCreatedEvents(user.id);
+                  _loadCreatedEvents(user.id, reset: true);
                 }
               },
               child: const Text('Reintentar'),
@@ -305,24 +329,37 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
       return _buildEmptyEventsList('No tienes eventos creados');
     }
 
-    // Events list
+    // Events list with infinite scroll
     return RefreshIndicator(
       onRefresh: () async {
         final user = context.read<UserProvider>().user;
         if (user != null) {
-          await _loadCreatedEvents(user.id);
+          await _loadCreatedEvents(user.id, reset: true);
         }
       },
       child: ListView.builder(
         controller: _createdScrollController,
         padding: const EdgeInsets.all(16),
-        itemCount: _createdEvents.length + (_hasMoreCreated ? 1 : 0),
+        itemCount: _createdEvents.length + (_hasMoreCreated && _createdEvents.length >= ITEMS_PER_PAGE? 1 : 0),
         itemBuilder: (context, index) {
+          // Show loading indicator at the bottom
           if (index == _createdEvents.length) {
-            return const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
               child: Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
+                child: Column(
+                  children: [
+                    const CircularProgressIndicator(color: AppColors.primary),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Cargando más eventos...',
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             );
           }
@@ -363,7 +400,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
               onPressed: () {
                 final user = context.read<UserProvider>().user;
                 if (user != null) {
-                  _loadParticipatingEvents(user.id);
+                  _loadParticipatingEvents(user.id, reset: true);
                 }
               },
               child: const Text('Reintentar'),
@@ -378,25 +415,37 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
       return _buildEmptyEventsList('No estás anotado en ningún evento');
     }
 
-    // Events list
+    // Events list with infinite scroll
     return RefreshIndicator(
       onRefresh: () async {
         final user = context.read<UserProvider>().user;
         if (user != null) {
-          await _loadParticipatingEvents(user.id);
+          await _loadParticipatingEvents(user.id, reset: true);
         }
       },
       child: ListView.builder(
         controller: _participatingScrollController,
         padding: const EdgeInsets.all(16),
-        itemCount:
-        _participatingEvents.length + (_hasMoreParticipating ? 1 : 0),
+        itemCount: _participatingEvents.length + (_hasMoreParticipating ? 1 : 0),
         itemBuilder: (context, index) {
+          // Show loading indicator at the bottom
           if (index == _participatingEvents.length) {
-            return const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
               child: Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
+                child: Column(
+                  children: [
+                    const CircularProgressIndicator(color: AppColors.primary),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Cargando más eventos...',
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             );
           }
