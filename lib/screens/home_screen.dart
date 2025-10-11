@@ -12,7 +12,6 @@ import 'package:sportsmatch_plus/widgets/bottom_navigation.dart';
 import 'package:sportsmatch_plus/widgets/empty_state.dart';
 import 'package:sportsmatch_plus/widgets/event_card.dart';
 import 'package:sportsmatch_plus/providers/filter_provider.dart';
-import 'package:sportsmatch_plus/services/event_service.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 
 // Pantalla completa (para navegación directa desde login)
@@ -24,13 +23,11 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final Logger _logger = Logger('_HomeScreenState');
-  final EventService _eventService = EventService();
+  final Logger _logger = Logger('HomeScreen');
+  final EventListProvider _eventListProvider = EventListProvider();
   final ScrollController _scrollController = ScrollController();
 
   bool _isInitialized = false;
-
-  // Pagination state
   static const int ITEMS_PER_PAGE = 10;
   List<Event> _events = [];
   bool _isLoading = false;
@@ -56,34 +53,25 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _initializeData() async {
     try {
-
       final sportProvider = context.read<SportProvider>();
       final userProvider = context.read<UserProvider>();
       final authProvider = context.read<AuthProvider>();
 
-      // Load sports first
       if (sportProvider.sports.isEmpty) {
-
         await sportProvider.loadSports();
-
       }
 
-      // Load user if needed
       if (userProvider.user == null && authProvider.userId != null) {
-
         await userProvider.loadUser(authProvider.userId.toString());
-
       }
 
       setState(() {
         _isInitialized = true;
       });
 
-      // Load initial events
       await _loadEvents(reset: true);
-
-    } catch (e) {
-      _logger.severe(' Error initializing home screen: $e');
+    } catch (e, stackTrace) {
+      _logger.severe('Error initializing home screen', e, stackTrace);
       setState(() {
         _isInitialized = true;
       });
@@ -116,11 +104,9 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final userId = context.read<AuthProvider>().userId;
       final filters = context.read<FilterProvider>().selectedFilters;
-      final queryString = buildQueryString(filters, page: _currentPage, limit: ITEMS_PER_PAGE );
+      final queryString = _buildQueryString(filters, page: _currentPage, limit: ITEMS_PER_PAGE);
 
-
-      final newEvents = await _eventService.fetchEventsByUser(userId.toString(), queryString: queryString);
-
+      final newEvents = await _eventListProvider.loadEvents(queryString: queryString,);
 
       setState(() {
         if (reset) {
@@ -129,16 +115,14 @@ class _HomeScreenState extends State<HomeScreen> {
           _events.addAll(newEvents);
         }
 
-        // Simple logic: if we got events, there might be more. If empty, we're done.
         _hasMore = newEvents.isNotEmpty;
 
-        // Only increment page if we got new events
         if (newEvents.isNotEmpty) {
           _currentPage++;
         }
-
       });
-    } catch (e) {
+    } catch (e, stackTrace) {
+      _logger.severe('Error loading events', e, stackTrace);
       setState(() {
         _errorMessage = 'Error cargando eventos: $e';
       });
@@ -150,8 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  String buildQueryString(Map<String, dynamic> filters,
-      {int? page, int? limit}) {
+  String _buildQueryString(Map<String, dynamic> filters, {int? page, int? limit}) {
     final params = <String, String>{};
 
     if (filters['participantId'] != null && filters['participantId'] != '') {
@@ -289,12 +272,11 @@ class HomeScreenContent extends StatefulWidget {
 }
 
 class _HomeScreenContentState extends State<HomeScreenContent> {
-  final EventService _eventService = EventService();
+  final Logger _logger = Logger('HomeScreenContent');
+  final EventListProvider _eventListProvider = EventListProvider();
   final ScrollController _scrollController = ScrollController();
 
   bool _isInitialized = false;
-
-  // Pagination state
   static const int ITEMS_PER_PAGE = 10;
   List<Event> _events = [];
   bool _isLoading = false;
@@ -320,17 +302,14 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
 
   Future<void> _initializeData() async {
     try {
-
       final sportProvider = context.read<SportProvider>();
       final userProvider = context.read<UserProvider>();
       final authProvider = context.read<AuthProvider>();
 
-      // Load sports first
       if (sportProvider.sports.isEmpty) {
         await sportProvider.loadSports();
       }
 
-      // Load user if needed
       if (userProvider.user == null && authProvider.userId != null) {
         await userProvider.loadUser(authProvider.userId.toString());
       }
@@ -339,9 +318,9 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
         _isInitialized = true;
       });
 
-      // Load initial events
       await _loadEvents(reset: true);
-    } catch (e) {
+    } catch (e, stackTrace) {
+      _logger.severe('Error initializing', e, stackTrace);
       setState(() {
         _isInitialized = true;
       });
@@ -374,11 +353,9 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     try {
       final userId = context.read<AuthProvider>().userId;
       final filters = context.read<FilterProvider>().selectedFilters;
-      final queryString = buildQueryString(filters, page: _currentPage, limit: ITEMS_PER_PAGE);
+      final queryString = _buildQueryString(filters, page: _currentPage, limit: ITEMS_PER_PAGE);
 
-
-      final newEvents = await _eventService.fetchEventsByUser(userId.toString(), queryString: queryString);
-
+      final newEvents = await _eventListProvider.loadEvents(queryString: queryString,);
 
       setState(() {
         if (reset) {
@@ -387,16 +364,14 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
           _events.addAll(newEvents);
         }
 
-        // Simple logic: if we got events, there might be more. If empty, we're done.
         _hasMore = newEvents.isNotEmpty;
 
-        // Only increment page if we got new events
         if (newEvents.isNotEmpty) {
           _currentPage++;
         }
-
       });
-    } catch (e) {
+    } catch (e, stackTrace) {
+      _logger.severe('Error loading events', e, stackTrace);
       setState(() {
         _errorMessage = 'Error cargando eventos: $e';
       });
@@ -408,8 +383,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     }
   }
 
-  String buildQueryString(Map<String, dynamic> filters,
-      {int? page, int? limit}) {
+  String _buildQueryString(Map<String, dynamic> filters, {int? page, int? limit}) {
     final params = <String, String>{};
 
     if (filters['participantId'] != null && filters['participantId'] != '') {
@@ -503,7 +477,8 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
             child: ListView.builder(
               controller: _scrollController,
               padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount:_events.length + (_hasMore && _events.length >= ITEMS_PER_PAGE ? 1 : 0),
+              itemCount: _events.length +
+                  (_hasMore && _events.length >= ITEMS_PER_PAGE ? 1 : 0),
               itemBuilder: (context, index) {
                 if (index == _events.length) {
                   return Padding(

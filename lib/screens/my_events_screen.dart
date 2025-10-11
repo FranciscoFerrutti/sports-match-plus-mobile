@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:sportsmatch_plus/providers/event_list_provider.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/event_card.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
@@ -33,6 +34,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final EventService _eventService = EventService();
+  final EventListProvider _eventListProvider = EventListProvider();
   bool _isInitialized = false;
 
   // Pagination settings
@@ -60,6 +62,8 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+
+    // The scroll position will be preserved naturally by each tab's controller
 
     // Load initial data
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -138,13 +142,8 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     });
 
     try {
-
-      final result = await _eventService.fetchUserCreatedEvents(
-        userId: userId,
-        page: _createdPage,
-        limit: ITEMS_PER_PAGE,
-      );
-
+      String queryString = 'page=$_createdPage&limit=$ITEMS_PER_PAGE';
+      final result = await _eventListProvider.loadEventsByUserPaginated(userId.toString(), page: _createdPage, limit: ITEMS_PER_PAGE);
       final newEvents = result['events'] as List<Event>;
       final hasMore = result['hasMore'] ?? false;
 
@@ -190,12 +189,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     });
 
     try {
-
-      final result = await _eventService.fetchUserParticipatingEvents(
-        userId: userId,
-        page: _participatingPage,
-        limit: ITEMS_PER_PAGE,
-      );
+      final result = await _eventListProvider.loadEventsByParticipationPaginated(userId, page: _participatingPage, limit: ITEMS_PER_PAGE);
 
       final newEvents = result['events'] as List<Event>;
       final hasMore = result['hasMore'] ?? false;
@@ -249,7 +243,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
           IconButton(
             icon: const Icon(Icons.add, color: Colors.white),
             onPressed: () {
-              context.go("/" +RouteNames.newEvent);
+              context.go("/" + RouteNames.newEvent);
             },
           ),
         ],
@@ -277,9 +271,46 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
           Expanded(
             child: TabBarView(
               controller: _tabController,
+              physics: const NeverScrollableScrollPhysics(),
               children: [
-                _buildCreatedEventsTab(),
-                _buildParticipatingEventsTab(),
+                _CreatedEventsTab(
+                  events: _createdEvents,
+                  isLoading: _isLoadingCreated,
+                  error: _createdError,
+                  hasMore: _hasMoreCreated,
+                  scrollController: _createdScrollController,
+                  onRefresh: () async {
+                    final user = context.read<UserProvider>().user;
+                    if (user != null) {
+                      await _loadCreatedEvents(user.id, reset: true);
+                    }
+                  },
+                  onRetry: () {
+                    final user = context.read<UserProvider>().user;
+                    if (user != null) {
+                      _loadCreatedEvents(user.id, reset: true);
+                    }
+                  },
+                ),
+                _ParticipatingEventsTab(
+                  events: _participatingEvents,
+                  isLoading: _isLoadingParticipating,
+                  error: _participatingError,
+                  hasMore: _hasMoreParticipating,
+                  scrollController: _participatingScrollController,
+                  onRefresh: () async {
+                    final user = context.read<UserProvider>().user;
+                    if (user != null) {
+                      await _loadParticipatingEvents(user.id, reset: true);
+                    }
+                  },
+                  onRetry: () {
+                    final user = context.read<UserProvider>().user;
+                    if (user != null) {
+                      _loadParticipatingEvents(user.id, reset: true);
+                    }
+                  },
+                ),
               ],
             ),
           ),
@@ -287,17 +318,49 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
       ),
     );
   }
+}
 
-  Widget _buildCreatedEventsTab() {
+class _CreatedEventsTab extends StatefulWidget {
+  final List<Event> events;
+  final bool isLoading;
+  final String? error;
+  final bool hasMore;
+  final ScrollController scrollController;
+  final Future<void> Function() onRefresh;
+  final VoidCallback onRetry;
+
+  const _CreatedEventsTab({
+    required this.events,
+    required this.isLoading,
+    required this.error,
+    required this.hasMore,
+    required this.scrollController,
+    required this.onRefresh,
+    required this.onRetry,
+  });
+
+  @override
+  State<_CreatedEventsTab> createState() => _CreatedEventsTabState();
+}
+
+class _CreatedEventsTabState extends State<_CreatedEventsTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context); // Required for AutomaticKeepAliveClientMixin
+
     // Initial loading
-    if (_isLoadingCreated && _createdEvents.isEmpty) {
+    if (widget.isLoading && widget.events.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.primary),
       );
     }
 
     // Error state
-    if (_createdError != null && _createdEvents.isEmpty) {
+    if (widget.error != null && widget.events.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -305,18 +368,13 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
             const Icon(Icons.error_outline, size: 64, color: Colors.red),
             const SizedBox(height: 16),
             Text(
-              _createdError!,
+              widget.error!,
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.red),
             ),
             const SizedBox(height: 16),
             ElevatedButton(
-              onPressed: () {
-                final user = context.read<UserProvider>().user;
-                if (user != null) {
-                  _loadCreatedEvents(user.id, reset: true);
-                }
-              },
+              onPressed: widget.onRetry,
               child: const Text('Reintentar'),
             ),
           ],
@@ -325,25 +383,23 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     }
 
     // Empty state
-    if (_createdEvents.isEmpty) {
+    if (widget.events.isEmpty) {
       return _buildEmptyEventsList('No tienes eventos creados');
     }
 
     // Events list with infinite scroll
     return RefreshIndicator(
-      onRefresh: () async {
-        final user = context.read<UserProvider>().user;
-        if (user != null) {
-          await _loadCreatedEvents(user.id, reset: true);
-        }
-      },
+      onRefresh: widget.onRefresh,
       child: ListView.builder(
-        controller: _createdScrollController,
+        key: const PageStorageKey<String>('created_events_list'),
+        controller: widget.scrollController,
         padding: const EdgeInsets.all(16),
-        itemCount: _createdEvents.length + (_hasMoreCreated && _createdEvents.length >= ITEMS_PER_PAGE? 1 : 0),
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: widget.events.length +
+            (widget.hasMore && widget.events.length >= 4 ? 1 : 0),
         itemBuilder: (context, index) {
           // Show loading indicator at the bottom
-          if (index == _createdEvents.length) {
+          if (index == widget.events.length) {
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 32),
               child: Center(
@@ -364,7 +420,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
             );
           }
 
-          final event = _createdEvents[index];
+          final event = widget.events[index];
           return Padding(
             padding: const EdgeInsets.only(bottom: 16),
             child: EventCard(event: event),
@@ -374,16 +430,82 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     );
   }
 
-  Widget _buildParticipatingEventsTab() {
+  Widget _buildEmptyEventsList(String message) {
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppColors.emptyStateBackground,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.event_busy,
+              size: 64,
+              color: AppColors.textSecondary,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 16,
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ParticipatingEventsTab extends StatefulWidget {
+  final List<Event> events;
+  final bool isLoading;
+  final String? error;
+  final bool hasMore;
+  final ScrollController scrollController;
+  final Future<void> Function() onRefresh;
+  final VoidCallback onRetry;
+
+  const _ParticipatingEventsTab({
+    required this.events,
+    required this.isLoading,
+    required this.error,
+    required this.hasMore,
+    required this.scrollController,
+    required this.onRefresh,
+    required this.onRetry,
+  });
+
+  @override
+  State<_ParticipatingEventsTab> createState() =>
+      _ParticipatingEventsTabState();
+}
+
+class _ParticipatingEventsTabState extends State<_ParticipatingEventsTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context); // Required for AutomaticKeepAliveClientMixin
+
     // Initial loading
-    if (_isLoadingParticipating && _participatingEvents.isEmpty) {
+    if (widget.isLoading && widget.events.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.primary),
       );
     }
 
     // Error state
-    if (_participatingError != null && _participatingEvents.isEmpty) {
+    if (widget.error != null && widget.events.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -391,18 +513,13 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
             const Icon(Icons.error_outline, size: 64, color: Colors.red),
             const SizedBox(height: 16),
             Text(
-              _participatingError!,
+              widget.error!,
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.red),
             ),
             const SizedBox(height: 16),
             ElevatedButton(
-              onPressed: () {
-                final user = context.read<UserProvider>().user;
-                if (user != null) {
-                  _loadParticipatingEvents(user.id, reset: true);
-                }
-              },
+              onPressed: widget.onRetry,
               child: const Text('Reintentar'),
             ),
           ],
@@ -411,25 +528,22 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     }
 
     // Empty state
-    if (_participatingEvents.isEmpty) {
+    if (widget.events.isEmpty) {
       return _buildEmptyEventsList('No estás anotado en ningún evento');
     }
 
     // Events list with infinite scroll
     return RefreshIndicator(
-      onRefresh: () async {
-        final user = context.read<UserProvider>().user;
-        if (user != null) {
-          await _loadParticipatingEvents(user.id, reset: true);
-        }
-      },
+      onRefresh: widget.onRefresh,
       child: ListView.builder(
-        controller: _participatingScrollController,
+        key: const PageStorageKey<String>('participating_events_list'),
+        controller: widget.scrollController,
         padding: const EdgeInsets.all(16),
-        itemCount: _participatingEvents.length + (_hasMoreParticipating ? 1 : 0),
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: widget.events.length + (widget.hasMore ? 1 : 0),
         itemBuilder: (context, index) {
           // Show loading indicator at the bottom
-          if (index == _participatingEvents.length) {
+          if (index == widget.events.length) {
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 32),
               child: Center(
@@ -450,7 +564,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
             );
           }
 
-          final event = _participatingEvents[index];
+          final event = widget.events[index];
           return Padding(
             padding: const EdgeInsets.only(bottom: 16),
             child: EventCard(event: event),
