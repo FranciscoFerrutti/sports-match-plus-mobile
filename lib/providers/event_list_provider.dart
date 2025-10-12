@@ -9,8 +9,6 @@ class EventListProvider with ChangeNotifier {
   String? _errorMessage;
   List<Event> _events = [];
 
-  List<Event> _eventsCreated = [];
-  List<Event> _eventsParticipating = [];
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -24,7 +22,7 @@ class EventListProvider with ChangeNotifier {
 
     try {
       _events = await _eventService.fetchEvents( queryString: queryString);
-      return _events;
+      return List.from(_events);
     } catch (e) {
       _errorMessage = 'Error cargando los eventos';
       return [];
@@ -41,11 +39,6 @@ class EventListProvider with ChangeNotifier {
         int limit = 20,
         String? extraQuery,
       }) async {
-    _isLoading = true;
-    _errorMessage = null;
-    if (page == 0) _eventsCreated = [];
-    notifyListeners();
-
     try {
       String queryString = 'userId=$userId&page=$page&limit=$limit';
 
@@ -54,17 +47,10 @@ class EventListProvider with ChangeNotifier {
       }
       final events = await _eventService.fetchEvents(queryString: queryString);
 
-      // You may need to get total/hasMore from the API if available
       final hasMore = events.length >= limit;
 
-      if (page == 0) {
-        _eventsCreated = events;
-      } else {
-        _eventsCreated.addAll(events);
-      }
-
       return {
-        'events': events,
+        'events': List<Event>.from(events),
         'hasMore': hasMore,
         'page': page,
         'limit': limit,
@@ -72,14 +58,11 @@ class EventListProvider with ChangeNotifier {
     } catch (e) {
       _errorMessage = 'Error cargando los eventos';
       return {
-        'events': [],
+        'events': <Event>[],
         'hasMore': false,
         'page': page,
         'limit': limit,
       };
-    } finally {
-      _isLoading = false;
-      notifyListeners();
     }
   }
 
@@ -90,11 +73,6 @@ class EventListProvider with ChangeNotifier {
         int limit = 20,
         String? extraQuery,
       }) async {
-    _isLoading = true;
-    _errorMessage = null;
-    if (page == 0) _eventsParticipating = [];
-    notifyListeners();
-
     try {
       String queryString = 'participantId=$userId&page=$page&limit=$limit';
 
@@ -105,17 +83,10 @@ class EventListProvider with ChangeNotifier {
       }
       final events = await _eventService.fetchEvents(queryString: queryString);
 
-      // You may need to get total/hasMore from the API if available
       final hasMore = events.length >= limit;
 
-      if (page == 0) {
-        _eventsParticipating = events;
-      } else {
-        _eventsParticipating.addAll(events);
-      }
-
       return {
-        'events': events,
+        'events': List<Event>.from(events),
         'hasMore': hasMore,
         'page': page,
         'limit': limit,
@@ -123,16 +94,11 @@ class EventListProvider with ChangeNotifier {
     } catch (e) {
       _errorMessage = 'Error cargando los eventos';
       return {
-        'events': [],
+        'events': <Event>[],
         'hasMore': false,
         'page': page,
         'limit': limit,
       };
-    } finally {
-      _isLoading = false;
-      notifyListeners();
     }
   }
-
-
 }

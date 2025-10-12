@@ -92,11 +92,8 @@ class EventCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         onTap: () {
-          onTap?.call();
-          context.goNamed(
-            RouteNames.eventDetails,
-            pathParameters: {'eventId': event.id.toString()},
-          );
+          //onTap?.call();
+          context.goNamed(RouteNames.eventDetails,pathParameters: {'eventId': event.id.toString()});
         },
         borderRadius: BorderRadius.circular(12),
         child: Padding(

@@ -33,7 +33,6 @@ class MyEventsScreenContent extends StatefulWidget {
 class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final EventService _eventService = EventService();
   final EventListProvider _eventListProvider = EventListProvider();
   bool _isInitialized = false;
 
@@ -62,20 +61,18 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-
-    // The scroll position will be preserved naturally by each tab's controller
-
+    _createdScrollController.addListener(_onCreatedScroll);
+    _participatingScrollController.addListener(_onParticipatingScroll);
+    print("DAJDSAJDJKLAS");
     // Load initial data
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initializeData();
     });
-
-    _createdScrollController.addListener(_onCreatedScroll);
-    _participatingScrollController.addListener(_onParticipatingScroll);
   }
 
   Future<void> _initializeData() async {
     try {
+      print("INIT MY EVENTS") ;
       // Ensure sports are loaded first
       final sportProvider = context.read<SportProvider>();
       if (sportProvider.sports.isEmpty) {
@@ -142,7 +139,6 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     });
 
     try {
-      String queryString = 'page=$_createdPage&limit=$ITEMS_PER_PAGE';
       final result = await _eventListProvider.loadEventsByUserPaginated(userId.toString(), page: _createdPage, limit: ITEMS_PER_PAGE);
       final newEvents = result['events'] as List<Event>;
       final hasMore = result['hasMore'] ?? false;
@@ -343,14 +339,12 @@ class _CreatedEventsTab extends StatefulWidget {
   State<_CreatedEventsTab> createState() => _CreatedEventsTabState();
 }
 
-class _CreatedEventsTabState extends State<_CreatedEventsTab>
-    with AutomaticKeepAliveClientMixin {
+class _CreatedEventsTabState extends State<_CreatedEventsTab> {
   @override
   bool get wantKeepAlive => true;
 
   @override
   Widget build(BuildContext context) {
-    super.build(context); // Required for AutomaticKeepAliveClientMixin
 
     // Initial loading
     if (widget.isLoading && widget.events.isEmpty) {
@@ -488,14 +482,12 @@ class _ParticipatingEventsTab extends StatefulWidget {
       _ParticipatingEventsTabState();
 }
 
-class _ParticipatingEventsTabState extends State<_ParticipatingEventsTab>
-    with AutomaticKeepAliveClientMixin {
+class _ParticipatingEventsTabState extends State<_ParticipatingEventsTab> {
   @override
   bool get wantKeepAlive => true;
 
   @override
   Widget build(BuildContext context) {
-    super.build(context); // Required for AutomaticKeepAliveClientMixin
 
     // Initial loading
     if (widget.isLoading && widget.events.isEmpty) {

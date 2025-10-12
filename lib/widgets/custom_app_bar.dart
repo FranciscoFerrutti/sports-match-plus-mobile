@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -29,7 +30,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       leading: showBackButton
           ? IconButton(
         icon: const Icon(Icons.arrow_back, color: AppColors.textOnPrimary),
-        onPressed: () => Navigator.of(context).pop(),
+        onPressed: () =>   context.go('/'), //  Navigator.of(context).popUntil(predicate)
       )
           : null,
       actions: actions,

@@ -8,13 +8,29 @@ class ReservationProvider with ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
   List<Reservation> _reservations = [];
+  bool _disposed = false;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   List<Reservation> get reservations => _reservations;
 
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) {
+      super.notifyListeners();
+    }
+  }
+
   /// Carga todas las reservas asociadas a un evento
   Future<void> loadReservationsByEvent(String eventId) async {
+    if (_disposed) return;
+
     _isLoading = true;
     _errorMessage = null;
     _reservations = [];
@@ -25,8 +41,10 @@ class ReservationProvider with ChangeNotifier {
     } catch (e) {
       _errorMessage = 'Error cargando reservas';
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (!_disposed) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -36,6 +54,8 @@ class ReservationProvider with ChangeNotifier {
     required String fieldId,
     required String slotId,
   }) async {
+    if (_disposed) return false;
+
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -46,17 +66,21 @@ class ReservationProvider with ChangeNotifier {
         fieldId: fieldId,
         slotId: slotId,
       );
-      if (success) {
+      if (success && !_disposed) {
         // refresca la lista de reservas de ese evento
         await loadReservationsByEvent(eventId);
       }
       return success;
     } catch (e) {
-      _errorMessage = 'Error creando la reserva';
+      if (!_disposed) {
+        _errorMessage = 'Error creando la reserva';
+      }
       return false;
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (!_disposed) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -65,23 +89,29 @@ class ReservationProvider with ChangeNotifier {
     required String eventId,
     required String reservationId,
   }) async {
+    if (_disposed) return false;
+
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
       final success = await _reservationService.cancelReservation(reservationId);
-      if (success) {
+      if (success && !_disposed) {
         // refresca la lista de reservas del evento
         await loadReservationsByEvent(eventId);
       }
       return success;
     } catch (e) {
-      _errorMessage = 'Error cancelando la reserva';
+      if (!_disposed) {
+        _errorMessage = 'Error cancelando la reserva';
+      }
       return false;
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (!_disposed) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 }
