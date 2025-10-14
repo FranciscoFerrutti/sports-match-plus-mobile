@@ -1,7 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:sportsmatch_plus/models/sport.dart';
-import 'package:sportsmatch_plus/models/user.dart';
 import 'package:sportsmatch_plus/providers/auth_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
 import 'package:sportsmatch_plus/providers/user_provider.dart';
@@ -9,6 +11,7 @@ import 'package:sportsmatch_plus/theme/app_colors.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/location_selector.dart';
 import 'package:sportsmatch_plus/widgets/phone_input.dart';
+import 'package:sportsmatch_plus/widgets/profile_picture.dart';
 import 'package:sportsmatch_plus/widgets/save_button.dart';
 import 'package:sportsmatch_plus/widgets/sports_selector.dart';
 
@@ -19,70 +22,14 @@ class EditProfileScreen extends StatefulWidget {
   State<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
-class _ProfilePicture extends StatelessWidget {
-  final User user;
-  const _ProfilePicture({required this.user});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Stack(
-        children: [
-          CircleAvatar(
-            radius: 70,
-            backgroundColor: Colors.grey[400],
-            child: user.profileImageUrl != null
-                ? ClipOval(
-              child: Image.network(
-                user.profileImageUrl!,
-                width: 140,
-                height: 140,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Text(
-                  user.initials,
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey[600],
-                  ),
-                ),
-              ),
-            )
-                : Text(
-              user.initials,
-              style: TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.bold,
-                color: Colors.grey[600],
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 8,
-            right: 8,
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.edit, color: Colors.white, size: 20),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _EditProfileScreenState extends State<EditProfileScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   bool _isLoading = true;
+  bool _imageUpdated = false;
 
-  //late final TextEditingController _firstNameController;
-  //late final TextEditingController _lastNameController;
-  //late final TextEditingController _emailController;
+  File? _newProfileImage;
+  Uint8List? _currentImageBytes; // 🔹 bytes actuales (base64 decodificados)
+
   late final TextEditingController _phoneController;
   late List<Sport> _selectedSports;
   late List<String> _selectedLocations;
@@ -98,12 +45,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   void _initializeControllers() {
     final user = context.read<UserProvider>().user!;
-    //_firstNameController = TextEditingController(text: user.firstName);
-    //_lastNameController = TextEditingController(text: user.lastName);
-    //_emailController = TextEditingController(text: user.email);
+    final base64Image = context.read<UserProvider>().userImageBase64;
+
+    if (base64Image != null && base64Image.isNotEmpty) {
+      try {
+        _currentImageBytes = base64Decode(base64Image);
+      } catch (_) {
+        _currentImageBytes = null;
+      }
+    }
+
     _phoneController = TextEditingController(text: user.phoneNumber);
-    _selectedSports = List.from(context.read<SportProvider>().sports
-        .where((sport) => user.sports.contains(sport.id)));
+    _selectedSports = List.from(
+      context.read<SportProvider>().sports.where(
+            (sport) => user.sports.contains(sport.id),
+      ),
+    );
     _selectedLocations = List.from(user.locations);
   }
 
@@ -115,16 +72,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       await context.read<UserProvider>().loadUser(authProvider.userId.toString());
       _setLoading(false);
     } else {
-      if (mounted) {
-        Navigator.of(context).pushNamed('/login');
-      }
+      if (mounted) Navigator.of(context).pushNamed('/login');
     }
   }
 
   void _setLoading(bool value) {
-    if (mounted) {
-      setState(() => _isLoading = value);
-    }
+    if (mounted) setState(() => _isLoading = value);
   }
 
   Future<void> _handleSaveProfile() async {
@@ -132,35 +85,40 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     final authProvider = context.read<AuthProvider>();
     final userProvider = context.read<UserProvider>();
+    final userId = authProvider.userId.toString();
 
-    final success = await userProvider.updateUserProfile(
-      authProvider.userId.toString(),
-      {
+    _setLoading(true);
+
+    try {
+      final success = await userProvider.updateUserProfile(userId, {
         'phoneNumber': _phoneController.text,
         'locations': _selectedLocations,
         'sports': _selectedSports.map((sport) => sport.id).toList(),
-      },
-    );
+      });
 
-    if (!mounted) return;
+      if (_imageUpdated && _newProfileImage != null) {
+        await userProvider.updateUserImage(userId, _newProfileImage!);
+      }
 
-    if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Perfil actualizado correctamente'),
-          backgroundColor: AppColors.success,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      Navigator.of(context).pop();
+      if (!mounted) return;
+
+      if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Perfil actualizado correctamente'),
+            backgroundColor: AppColors.success,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        Navigator.of(context).pop();
+      }
+    } finally {
+      _setLoading(false);
     }
   }
 
   @override
   void dispose() {
-    //_firstNameController.dispose();
-    //_lastNameController.dispose();
-    //_emailController.dispose();
     _phoneController.dispose();
     super.dispose();
   }
@@ -189,18 +147,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _ProfilePicture(user: user),
+              ProfilePicture(
+                user: user,
+                base64Image: userProvider.userImageBase64,
+                onImageSelected: (file, updated) {
+                  _newProfileImage = file;
+                  _imageUpdated = updated;
+                },
+              ),
               const SizedBox(height: 48),
               PhoneInput(controller: _phoneController),
               const SizedBox(height: 48),
               SportsSelector(
                 selectedSports: _selectedSports,
-                onSelectionChanged: (sports) => setState(() => _selectedSports = sports),
+                onSelectionChanged: (sports) =>
+                    setState(() => _selectedSports = sports),
               ),
               const SizedBox(height: 32),
               LocationSelector(
                 selectedLocations: _selectedLocations,
-                onSelectionChanged: (locations) => setState(() => _selectedLocations = locations),
+                onSelectionChanged: (locations) =>
+                    setState(() => _selectedLocations = locations),
               ),
               const SizedBox(height: 64),
               SaveButton(onPressed: _handleSaveProfile),
@@ -211,6 +178,4 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ),
     );
   }
-
 }
-

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -127,11 +129,39 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
     }
   }
 
+  Widget _buildInitials(String initials) => Text(
+    initials,
+    style: TextStyle(
+      fontSize: 24,
+      fontWeight: FontWeight.bold,
+      color: Colors.grey[600],
+    ),
+  );
 
+  Widget _buildUserImage(String? base64Image, String initials) {
+    if (base64Image != null && base64Image.isNotEmpty) {
+      try {
+        final bytes = base64Decode(base64Image);
+        return ClipOval(
+          child: Image.memory(
+            bytes,
+            width: 80,
+            height: 80,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => _buildInitials(initials),
+          ),
+        );
+      } catch (e) {
+        return _buildInitials(initials);
+      }
+    }
+    return _buildInitials(initials);
+  }
 
   @override
   Widget build(BuildContext context) {
     final user = context.watch<UserProvider>().user;
+    final userImageBase64 = context.watch<UserProvider>().userImageBase64; // Hacer que se use.
     final sports = context.watch<SportProvider>().sports;
     final sportMap = {for (var sport in sports) sport.id: sport.name};
 
@@ -156,7 +186,7 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Profile Header Card
+            // 🔹 Encabezado del perfil (actualizado)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(24),
@@ -169,33 +199,7 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
                   CircleAvatar(
                     radius: 40,
                     backgroundColor: Colors.grey[400],
-                    child: user.profileImageUrl != null
-                        ? ClipOval(
-                      child: Image.network(
-                        user.profileImageUrl!,
-                        width: 80,
-                        height: 80,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Text(
-                            user.initials,
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.grey[600],
-                            ),
-                          );
-                        },
-                      ),
-                    )
-                        : Text(
-                      user.initials,
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.grey[600],
-                      ),
-                    ),
+                    child: _buildUserImage(userImageBase64, user.initials),
                   ),
                   const SizedBox(width: 20),
                   Expanded(
@@ -219,7 +223,10 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
                             const SizedBox(width: 4),
                             Text(
                               user.ratingValue.toString(),
-                              style: const TextStyle(color: AppColors.textOnPrimary, fontSize: 16),
+                              style: const TextStyle(
+                                color: AppColors.textOnPrimary,
+                                fontSize: 16,
+                              ),
                             ),
                           ],
                         ),
@@ -342,18 +349,11 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
   Widget _buildDataRow(IconData icon, String text) {
     return Row(
       children: [
-        Icon(
-          icon,
-          color: AppColors.primary,
-          size: 24,
-        ),
+        Icon(icon, color: AppColors.primary, size: 24),
         const SizedBox(width: 16),
         Text(
           text,
-          style: const TextStyle(
-            fontSize: 16,
-            color: AppColors.textPrimary,
-          ),
+          style: const TextStyle(fontSize: 16, color: AppColors.textPrimary),
         ),
       ],
     );

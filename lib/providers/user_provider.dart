@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/models/user.dart';
 import 'package:sportsmatch_plus/services/user_service.dart';
@@ -8,10 +10,23 @@ class UserProvider with ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
   User? _user;
+  String? _userImageBase64;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   User? get user => _user;
+  String? get userImageBase64 => _userImageBase64;
+
+  Future<void> loadUserImage(String userId) async {
+    try {
+      final imageData = await _userService.fetchUserImage(userId);
+      _userImageBase64 = imageData;
+      notifyListeners();
+    } catch (e) {
+      _errorMessage = 'Error loading user image';
+      notifyListeners();
+    }
+  }
 
   Future<void> loadUser(String userId) async {
     _isLoading = true;
@@ -22,8 +37,26 @@ class UserProvider with ChangeNotifier {
     try {
       Map<String, dynamic> maybeUserProfile = await _userService.fetchUserProfile(userId);
       _user = User.fromJson(maybeUserProfile);
+      await loadUserImage(userId);
     } catch (e) {
       _errorMessage = 'Error loading user data';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> updateUserImage(String userId, File imageFile) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final success = await _userService.uploadUserImage(userId, imageFile);
+      return success;
+    } catch (e) {
+      _errorMessage = 'Error uploading profile image';
+      return false;
     } finally {
       _isLoading = false;
       notifyListeners();
