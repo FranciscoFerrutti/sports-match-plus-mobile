@@ -63,7 +63,6 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     _tabController = TabController(length: 2, vsync: this);
     _createdScrollController.addListener(_onCreatedScroll);
     _participatingScrollController.addListener(_onParticipatingScroll);
-    print("DAJDSAJDJKLAS");
     // Load initial data
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initializeData();
@@ -72,7 +71,6 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
 
   Future<void> _initializeData() async {
     try {
-      print("INIT MY EVENTS") ;
       // Ensure sports are loaded first
       final sportProvider = context.read<SportProvider>();
       if (sportProvider.sports.isEmpty) {

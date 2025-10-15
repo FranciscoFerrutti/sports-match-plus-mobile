@@ -61,7 +61,6 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
   }
 
   Future<void> _initializeData() async {
-    print("INIT HOME content") ;
     try {
       final sportProvider = context.read<SportProvider>();
       final userProvider = context.read<UserProvider>();

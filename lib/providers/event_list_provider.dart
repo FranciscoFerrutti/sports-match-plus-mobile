@@ -76,8 +76,6 @@ class EventListProvider with ChangeNotifier {
     try {
       String queryString = 'participantId=$userId&page=$page&limit=$limit';
 
-      print(queryString);
-
       if (extraQuery != null && extraQuery.isNotEmpty) {
         queryString += '&$extraQuery';
       }

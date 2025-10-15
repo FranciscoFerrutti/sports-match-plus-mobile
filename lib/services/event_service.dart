@@ -70,7 +70,7 @@ class EventService {
   Future<List<Event>> fetchEvents( {String? queryString}) async {
 
     final endpoint = '/events?${queryString != null ? '&$queryString' : ''}';
-    print(' Full URL: $_apiUrl$endpoint');
+
     final response = await _authenticatedFetch(endpoint);
 
     if (response == null || response.statusCode >= 400) {
