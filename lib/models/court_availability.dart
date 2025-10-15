@@ -1,7 +1,7 @@
 class CourtAvailability {
   final int id;
   final int fieldId;
-  final String? reservationId; // 🔧 Hacer nullable
+  final String? reservationId; // nullable
   final String availabilityDate;
   final String startTime;
   final String endTime;
@@ -22,16 +22,19 @@ class CourtAvailability {
   });
 
   factory CourtAvailability.fromJson(Map<String, dynamic> json) {
+    // tolerate snake_case and camelCase API responses
+    final dynamic reservationDyn = json['reservation_id'] ?? json['reservationId'];
+    final dynamic slotStatusDyn = json['slot_status'] ?? json['slotStatus'];
     return CourtAvailability(
-      id: json['id'] as int,
-      fieldId: json['field_id'] as int,
-      reservationId: json['reservationId'] as String?, // 🔧 Nullable cast
-      availabilityDate: json['availability_date'] as String,
-      startTime: json['start_time'] as String,
-      endTime: json['end_time'] as String,
-      slotStatus: json['slotStatus'] as String,
-      createdAt: json['created_at'] as String,
-      updatedAt: json['updated_at'] as String,
+      id: json['id'] is int ? json['id'] as int : int.parse(json['id'].toString()),
+      fieldId: json['field_id'] is int ? json['field_id'] as int : int.parse(json['field_id'].toString()),
+      reservationId: reservationDyn?.toString(),
+      availabilityDate: (json['availability_date'] ?? json['availabilityDate']).toString(),
+      startTime: (json['start_time'] ?? json['startTime']).toString(),
+      endTime: (json['end_time'] ?? json['endTime']).toString(),
+      slotStatus: slotStatusDyn.toString(),
+      createdAt: (json['created_at'] ?? json['createdAt']).toString(),
+      updatedAt: (json['updated_at'] ?? json['updatedAt']).toString(),
     );
   }
 

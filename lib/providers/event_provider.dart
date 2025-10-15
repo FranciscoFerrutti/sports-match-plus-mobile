@@ -64,7 +64,42 @@ class EventProvider with ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
 
+  /// Actualiza un evento existente
+  Future<bool> updateEvent({
+    required int eventId,
+    required String schedule,
+    String? description,
+    int? duration,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final success = await _eventService.updateEvent(
+        eventId: eventId,
+        schedule: schedule,
+        description: description,
+        duration: duration,
+      );
+      
+      if (success) {
+        // Recargar el evento específico si está cargado
+        if (_event != null && _event!.id == eventId) {
+          await loadEvent(eventId.toString());
+        }
+      }
+      
+      return success;
+    } catch (e) {
+      _errorMessage = 'Error actualizando evento: $e';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
 }

@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:sportsmatch_plus/constants/expertise.dart';
 import 'package:sportsmatch_plus/constants/locations.dart';
-import 'package:sportsmatch_plus/constants/route_names.dart';
 import 'package:sportsmatch_plus/providers/event_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
 import 'package:sportsmatch_plus/providers/user_provider.dart';
@@ -31,7 +30,7 @@ class _NewEventScreenState extends State<NewEventScreen> {
   final TextEditingController _timeController = TextEditingController();
   final TextEditingController _commentsController = TextEditingController();
 
-  bool _isLoading = false;
+  bool _isLoading = false; // used to disable buttons during API calls
 
   void _setLoading(bool value) {
     if (mounted) {
@@ -141,17 +140,21 @@ class _NewEventScreenState extends State<NewEventScreen> {
       orElse: () => throw Exception('Deporte no encontrado'),
     ).id;
 
+    // keep a reference for future validation (e.g., organizer id)
     final user = rootContext.read<UserProvider>().user;
 
     int selectedLevelInt = _expertiseLabelToValue(_selectedLevel!);
     DateTime schedule = buildSchedule(_dateController.text, _timeController.text);
+    // Ajuste requerido por API: restar 3 horas al horario ingresado por el usuario
+    final DateTime adjustedSchedule = schedule.subtract(const Duration(hours: 3));
 
     _setLoading(true);
     await rootContext.read<EventProvider>().createEvent({
       'sportId': sportId,
       'expertise': selectedLevelInt,
       'location': _selectedLocation,
-      'schedule': schedule.toIso8601String(),
+      // Enviar horario ajustado (-3 horas) en ISO8601
+      'schedule': adjustedSchedule.toIso8601String(),
       'description': _commentsController.text,
       'duration': _selectedDuration,
       'remaining': _missingPlayers

@@ -25,6 +25,7 @@ class FieldsProvider with ChangeNotifier {
   Future<void> loadAvailableFields({
     required String date,
     required String time,
+    int? durationMinutes,
     String? location,
     String? sport,
   }) async {
@@ -53,15 +54,16 @@ class FieldsProvider with ChangeNotifier {
       };
 
       // 3. Enriquecer cada field con su club correspondiente
-      final enrichedFields = fields.map((field) {
+      final List<Field> enrichedFields = fields.map((field) {
         if (clubMap.containsKey(field.clubId)) {
           return field.copyWith(club: clubMap[field.clubId]);
         }
         return field;
       }).toList();
 
-      _logger.info('✅ Loaded ${enrichedFields.length} available fields with clubs');
+      // 4. Asignar directamente los fields disponibles (el endpoint ya filtra por disponibilidad)
       _availableFields = enrichedFields;
+      _logger.info('✅ Loaded ${_availableFields.length} fields with availability for $date');
       _hasLoaded = true;
     } catch (e, stackTrace) {
       _logger.severe('❌ Error loading available fields: $e');

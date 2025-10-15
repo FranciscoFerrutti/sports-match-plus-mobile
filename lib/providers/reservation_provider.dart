@@ -50,9 +50,9 @@ class ReservationProvider with ChangeNotifier {
 
   /// Crea una nueva reserva para un evento
   Future<bool> createReservation({
-    required String eventId,
-    required String fieldId,
-    required String slotId,
+    required int eventId,
+    required int fieldId,
+    required List<int> slotIds,
   }) async {
     if (_disposed) return false;
 
@@ -64,11 +64,11 @@ class ReservationProvider with ChangeNotifier {
       final success = await _reservationService.createReservation(
         eventId: eventId,
         fieldId: fieldId,
-        slotId: slotId,
+        slotIds: slotIds,
       );
       if (success && !_disposed) {
         // refresca la lista de reservas de ese evento
-        await loadReservationsByEvent(eventId);
+        await loadReservationsByEvent(eventId.toString());
       }
       return success;
     } catch (e) {

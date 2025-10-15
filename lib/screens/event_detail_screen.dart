@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sportsmatch_plus/constants/route_names.dart';
 import 'package:provider/provider.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/models/reservation.dart';
@@ -71,7 +73,7 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
         await sportProv.loadSports();
       }
 
-      if (userProv.user == null && authProvider.userId != null) {
+      if (userProv.user == null && authProvider.userId != 0) {
         await userProv.loadUser(authProvider.userId.toString());
       }
     } catch (e) {
@@ -225,20 +227,33 @@ class _EventHeader extends StatelessWidget {
               ],
             ),
             const Divider(height: 24),
-            _buildInfoRow(Icons.calendar_today, 'Fecha', event.formattedDate),
+            _InfoRow(icon: Icons.calendar_today, label: 'Fecha', value: event.formattedDate),
             const SizedBox(height: 8),
-            _buildInfoRow(Icons.access_time, 'Hora', event.formattedTime),
+            _InfoRow(icon: Icons.access_time, label: 'Hora', value: event.formattedTime),
             const SizedBox(height: 8),
-            _buildInfoRow(Icons.location_on, 'Ubicación', event.location),
+            _InfoRow(icon: Icons.location_on, label: 'Ubicación', value: event.location),
             const SizedBox(height: 8),
-            _buildInfoRow(Icons.schedule, 'Duración', '${event.duration} min'),
+            _InfoRow(icon: Icons.schedule, label: 'Duración', value: '${event.duration} min'),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildInfoRow(IconData icon, String label, String value) {
+class _InfoRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
       children: [
         Icon(icon, size: 20, color: AppColors.textSecondary),
@@ -272,7 +287,7 @@ class _EventDescription extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return Card(
+     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       elevation: 2,
       child: Padding(
@@ -414,9 +429,18 @@ class _ActionSection extends StatelessWidget {
             ),
           ),
           onPressed: () {
-            // TODO: navigate to court search screen
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Buscar canchas próximamente')),
+            final eventData = {
+              'sport': event.sportId.toString(),
+              'date': event.formattedDate,
+              'time': event.formattedTime,
+              'duration': event.duration,
+              'missingPlayers': event.remaining,
+              'location': event.location,
+              'eventId': event.id.toString(),
+            };
+            context.goNamed(
+              RouteNames.availableCourts,
+              extra: eventData,
             );
           },
           icon: const Icon(Icons.search),

@@ -45,7 +45,6 @@ class FieldService {
 
     try {
       // Fetch all fields
-      _logger.info('📡 Fetching all fields...');
       final fieldsRes = await http.get(
         Uri.parse('$_apiUrl/fields'),
         headers: {
@@ -53,14 +52,12 @@ class FieldService {
         },
       ).timeout(const Duration(seconds: 10));
 
-      _logger.info('📊 Fields response status: ${fieldsRes.statusCode}');
 
       if (fieldsRes.statusCode >= 400) {
         throw Exception('Error fetching fields: ${fieldsRes.statusCode} - ${fieldsRes.body}');
       }
 
       final fieldsJson = jsonDecode(fieldsRes.body) as List;
-      _logger.info('🏟️ Found ${fieldsJson.length} total fields');
 
       final fields = fieldsJson.map((e) {
         try {
@@ -72,11 +69,10 @@ class FieldService {
         }
       }).toList();
 
-      List<Field> availableFields = [];
+      final List<Field> availableFields = [];
 
       // 🔧 Formatear fecha correctamente
       final formattedDate = _formatDateForAPI(date);
-
       // Check availability for each field
       for (var field in fields) {
         try {
@@ -90,8 +86,6 @@ class FieldService {
 
           final query = Uri(queryParameters: params).query;
           final availabilityUrl = '$_apiUrl/fields/${field.id}/availability?$query';
-          _logger.info('🔗 Availability URL: $availabilityUrl');
-
           final availRes = await http.get(
             Uri.parse(availabilityUrl),
             headers: {
@@ -103,17 +97,12 @@ class FieldService {
             continue;
           }
 
-          // En el método getAvailableFields, después de obtener la respuesta:
-
-          _logger.info('📄 Availability response: ${availRes.body}');
-          final slotsJson = jsonDecode(availRes.body) as List;
-
-      // 🔧 Agregar debugging para cada slot
-          for (var slotData in slotsJson) {
-            _logger.info('🔍 Processing slot: $slotData');
+          final decoded = jsonDecode(availRes.body);
+          if (decoded is! List) {
+            // unexpected payload; skip this field
+            continue;
           }
-
-          final slots = slotsJson.map((e) {
+          final slots = decoded.map((e) {
             try {
               return CourtAvailability.fromJson(e);
             } catch (parseError) {
@@ -123,9 +112,9 @@ class FieldService {
             }
           }).toList();
 
-          final hasAvailableSlot = slots.any((slot) => slot.isAvailable);
-
-          if (hasAvailableSlot) {
+          // add field only if at least one slot is available
+          final hasAvailable = slots.any((s) => s.isAvailable);
+          if (hasAvailable) {
             availableFields.add(field);
           }
 
@@ -137,7 +126,6 @@ class FieldService {
         }
       }
 
-      _logger.info('available fields count: ${availableFields.length}');
       return availableFields;
 
     } catch (e) {
@@ -173,6 +161,49 @@ class FieldService {
       // Cualquier otro error (timeout, conexión, etc.)
       throw Exception('Error inesperado al obtener Field $fieldId: $e');
     }
+  }
+
+  // Ligera variante solo para el filtrado: obtener disponibilidad de un field en una fecha
+  Future<List<CourtAvailability>> getFieldAvailabilityForFiltering({
+    required int fieldId,
+    required String date,
+  }) async {
+    return fetchAvailabilityForField(fieldId: fieldId, date: date);
+  }
+
+  /// Obtiene la disponibilidad (slots) para un field y una fecha específica
+  Future<List<CourtAvailability>> fetchAvailabilityForField({
+    required int fieldId,
+    required String date,
+  }) async {
+    if (_apiUrl == null) {
+      throw Exception('API URL no configurada en .env');
+    }
+
+    final formattedDate = _formatDateForAPI(date);
+    final params = <String, String>{
+      'startDate': formattedDate,
+      'endDate': formattedDate,
+    };
+    final query = Uri(queryParameters: params).query;
+    final availabilityUrl = '$_apiUrl/fields/$fieldId/availability?$query';
+
+
+    print(availabilityUrl);
+
+    final availRes = await http.get(
+      Uri.parse(availabilityUrl),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    ).timeout(const Duration(seconds: 10));
+
+    if (availRes.statusCode >= 400) {
+      throw Exception('Error obteniendo disponibilidad del field $fieldId: ${availRes.statusCode}');
+    }
+
+    final slotsJson = jsonDecode(availRes.body) as List;
+    return slotsJson.map((e) => CourtAvailability.fromJson(e)).toList();
   }
 
 

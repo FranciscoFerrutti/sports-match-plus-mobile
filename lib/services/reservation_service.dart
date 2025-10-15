@@ -40,6 +40,7 @@ class ReservationService {
     final request = http.Request(method, url)
       ..headers.addAll({
         'C-api-key': token,
+        'c-api-key': token, // lowercase variant for backends that are case-sensitive
         'Content-Type': 'application/json',
         if (headers != null) ...headers,
       });
@@ -54,23 +55,24 @@ class ReservationService {
 
   /// Crear una nueva reserva
   Future<bool> createReservation({
-    required String eventId,
-    required String fieldId,
-    required String slotId,
+    required int eventId,
+    required int fieldId,
+    required List<int> slotIds,
   }) async {
     final endpoint = '/reservations/event/$eventId';
-
+    print('Creating reservation at endpoint: $endpoint');
     final response = await _authenticatedFetch(
       endpoint,
       method: 'POST',
       body: {
         'fieldId': fieldId,
-        'slotIds': [slotId],
+        'slotIds': slotIds,
       },
     );
 
     if (response == null || !response.statusCode.toString().startsWith('2')) {
       _logger.severe('Error creating reservation: ${response?.statusCode}');
+      print( "${response?.statusCode}");
       return false;
     }
 

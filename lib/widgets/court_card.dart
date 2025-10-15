@@ -1,24 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/models/field.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
+import '../models/court_availability.dart';
 
-class CourtCard extends StatelessWidget {
+class CourtCard extends StatefulWidget {
   final Field field;
-  final Map<String, dynamic>? eventData;
-  final void Function(String name, String price) onBook;
+  final List<CourtAvailability> availableSlots;
+  final Future<void> Function(BuildContext ctx, Field field, String name, String price, CourtAvailability? selectedSlot) onBook;
 
   const CourtCard({
     super.key,
     required this.field,
-    required this.eventData,
+    required this.availableSlots,
     required this.onBook,
   });
 
+  @override
+  State<CourtCard> createState() => _CourtCardState();
+}
+
+class _CourtCardState extends State<CourtCard> {
+  CourtAvailability? _selectedSlot;
+
   String get clubDisplayName {
-    if (field.club != null) {
-      if (field.club!.name.isNotEmpty) return field.club!.name;
-      if (field.club!.location?.locality.isNotEmpty == true) {
-        return field.club!.location!.locality;
+    if (widget.field.club != null) {
+      if (widget.field.club!.name.isNotEmpty) return widget.field.club!.name;
+      if (widget.field.club!.location?.locality.isNotEmpty == true) {
+        return widget.field.club!.location!.locality;
       }
       return 'Club sin nombre';
     }
@@ -27,10 +35,10 @@ class CourtCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sport = field.sportsOrEmpty.isNotEmpty ? field.sportsOrEmpty.first.name : 'Deporte';
-    final duration = '${eventData?['duration'] ?? '90'} MIN';
-    final dateTime = '${eventData?['date'] ?? ''} - ${eventData?['time'] ?? ''} hs';
-    final price = '\$${field.cost}';
+    final sport = widget.field.sportsOrEmpty.isNotEmpty ? widget.field.sportsOrEmpty.first.name : 'Deporte';
+    final duration = '90 MIN'; // Default duration
+    final dateTime = 'Fecha seleccionada';
+    final price = '\$${widget.field.cost}';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -51,25 +59,93 @@ class CourtCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Header(field.name, sport, field.capacity.toString(), duration, price),
+          _Header(widget.field.name, sport, widget.field.capacity.toString(), duration, price),
           const SizedBox(height: 12),
           _Footer(dateTime, clubDisplayName),
+          const SizedBox(height: 12),
+          _buildAvailableSlotsSection(),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () => onBook(field.name, price),
+              onPressed: _selectedSlot != null 
+                ? () => widget.onBook(context, widget.field, widget.field.name, price, _selectedSlot)
+                : null,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: _selectedSlot != null ? AppColors.primary : Colors.grey,
                 foregroundColor: AppColors.textOnPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
-              child: const Text('Reservar Cancha'),
+              child: Text(_selectedSlot != null ? 'Reservar Cancha' : 'Selecciona un horario'),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildAvailableSlotsSection() {
+    if (widget.availableSlots.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 8),
+        child: Text(
+          'No hay horarios disponibles',
+          style: TextStyle(color: Colors.grey, fontSize: 12),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Horarios disponibles:',
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+        ),
+        const SizedBox(height: 4),
+        SizedBox(
+          height: 30,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: widget.availableSlots.length,
+            itemBuilder: (context, index) {
+              final slot = widget.availableSlots[index];
+              final isSelected = _selectedSlot?.id == slot.id;
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _selectedSlot = isSelected ? null : slot;
+                  });
+                },
+                child: Container(
+                  margin: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isSelected 
+                      ? AppColors.primary.withOpacity(0.2)
+                      : AppColors.success.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isSelected 
+                        ? AppColors.primary
+                        : AppColors.success.withOpacity(0.3)
+                    ),
+                  ),
+                  child: Text(
+                    '${slot.startTime.substring(0, 5)}-${slot.endTime.substring(0, 5)}',
+                    style: TextStyle(
+                      fontSize: 10, 
+                      color: isSelected ? AppColors.primary : AppColors.success,
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

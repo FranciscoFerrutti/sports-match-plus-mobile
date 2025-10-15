@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:sportsmatch_plus/constants/route_names.dart';
+import 'package:sportsmatch_plus/providers/event_provider.dart';
+import 'package:sportsmatch_plus/providers/fields_provider.dart';
 import 'package:sportsmatch_plus/providers/filter_provider.dart';
+import 'package:sportsmatch_plus/providers/reservation_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
 import 'package:sportsmatch_plus/providers/user_provider.dart';
 import 'package:sportsmatch_plus/screens/available_courts_screen.dart';
@@ -74,7 +77,11 @@ final GoRouter _router = GoRouter(
         GoRoute(
           name: RouteNames.availableCourts,
           path: 'available-courts',
-          builder: (context, state) => const AvailableCourtsScreen(),
+          builder: (context, state) => AvailableCourtsScreen(
+            eventData: state.extra is Map<String, dynamic>
+                ? state.extra as Map<String, dynamic>
+                : null,
+          ),
         ),
         GoRoute(
           name: RouteNames.searchFilters,
@@ -96,6 +103,9 @@ void main() async {
         ChangeNotifierProvider(create: (_) => UserProvider()),
         ChangeNotifierProvider(create: (_) => SportProvider()..loadSports()),
         ChangeNotifierProvider(create: (_) => FilterProvider()),
+        ChangeNotifierProvider(create: (_) => EventProvider()),
+        ChangeNotifierProvider(create: (_) => FieldsProvider()),
+        ChangeNotifierProvider(create: (_) => ReservationProvider()),
       ],
       child: const MyApp(),
     ),

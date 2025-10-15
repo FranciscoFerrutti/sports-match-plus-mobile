@@ -128,7 +128,7 @@ class EventService {
       }
 
       return events;
-    } catch (e, stackTrace) {
+    } catch (e) {
       throw Exception('Failed to decode events data: $e');
     }
   }
@@ -187,6 +187,43 @@ class EventService {
     } catch (e) {
       _logger.severe('Failed to decode JSON: $e');
       throw Exception('Failed to decode create event response');
+    }
+  }
+
+  /// Actualizar un evento existente
+  Future<bool> updateEvent({
+    required int eventId,
+    required String schedule,
+    String? description,
+    int? duration,
+  }) async {
+    final token = await _getToken();
+    if (token == null) {
+      _logger.severe('Token not found, cannot authenticate request');
+      return false;
+    }
+    final url = Uri.parse('$_apiUrl/events/$eventId');
+    final response = await http.patch(
+      url,
+      headers: {
+        'C-api-key': token,
+        'c-api-key': token,
+        'Content-Type': 'application/json',
+        'x-auth-type': 'user',
+      },
+      body: jsonEncode({
+        'schedule': schedule,
+        if (description != null) 'description': description,
+        if (duration != null) 'duration': duration,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      _logger.info('✅ Event updated successfully');
+      return true;
+    } else {
+      _logger.severe('❌ Error updating event: ${response.statusCode}');
+      return false;
     }
   }
 }
