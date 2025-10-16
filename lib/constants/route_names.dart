@@ -9,5 +9,6 @@ class RouteNames {
   static const String eventDetails = 'event-details';
   static const String newEvent = 'new-event';
   static const String availableCourts = 'available-courts';
+  static const String reservationDetail = 'reservation-detail';
   static const String searchFilters = 'search-filters';
 }

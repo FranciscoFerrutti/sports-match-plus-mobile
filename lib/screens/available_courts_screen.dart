@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:sportsmatch_plus/constants/route_names.dart';
 import 'package:sportsmatch_plus/models/field.dart';
 import 'package:sportsmatch_plus/models/court_availability.dart';
-import 'package:sportsmatch_plus/providers/event_provider.dart';
 import 'package:sportsmatch_plus/providers/reservation_provider.dart';
 import 'package:sportsmatch_plus/services/field_service.dart';
 import 'package:sportsmatch_plus/providers/fields_provider.dart';
@@ -23,112 +22,30 @@ class AvailableCourtsScreen extends StatefulWidget {
 
 class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
 
-  void _setLoading(bool value) {}
 
   Future<void> _bookCourt(BuildContext ctx, Field field, String courtName, String price, CourtAvailability? selectedSlot) async {
     if (widget.eventData == null || selectedSlot == null) {
-      _showReservationDialog(courtName, price, success: false, message: 'Por favor selecciona un horario disponible.');
       return;
     }
 
-    _setLoading(true);
-    try {
-      final eventId = int.parse(widget.eventData!['eventId']);
-      final eventDate = widget.eventData!['date'];
-      final eventDuration = widget.eventData!['duration'] as int;
-
-      // Update the event with the new time slot
-      final newSchedule = _buildNewSchedule(eventDate, selectedSlot.startTime);
-      
-      final eventUpdateSuccess = await ctx.read<EventProvider>().updateEvent(
-        eventId: eventId,
-        schedule: newSchedule,
-        duration: eventDuration,
-      );
-
-      if (!eventUpdateSuccess) {
-        _showReservationDialog(courtName, price, success: false, message: 'Error actualizando el evento.');
-        return;
-      }
-
-      // Create the reservation with the selected slot
-      final reservationSuccess = await ctx.read<ReservationProvider>().createReservation(
-        eventId: eventId,
-        fieldId: field.id,
-        slotIds: [selectedSlot.id],
-      );
-
-      _showReservationDialog(courtName, price, success: reservationSuccess);
-    } catch (e) {
-      _showReservationDialog(courtName, price, success: false);
-    } finally {
-      _setLoading(false);
-    }
-  }
-
-  String _buildNewSchedule(String date, String time) {
-    // Parse the time and apply -3 hours offset
-    final timeParts = time.split(':');
-    final hour = int.parse(timeParts[0]);
-    final minute = int.parse(timeParts[1]);
-    
-    // Create DateTime with the time and subtract 3 hours
-    final schedule = DateTime(2025, 1, 1, hour, minute); // Use dummy date
-    final adjustedSchedule = schedule.subtract(const Duration(hours: 3));
-    
-    // Return only the time in HH:MM format
-    return '${adjustedSchedule.hour.toString().padLeft(2, '0')}:'
-           '${adjustedSchedule.minute.toString().padLeft(2, '0')}';
-  }
-
-  void _showReservationDialog(String courtName, String price, {required bool success, String? message}) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(success ? Icons.check_circle : Icons.error, color: success ? AppColors.success : Colors.red, size: 28),
-            const SizedBox(width: 8),
-            Text(success ? '¡Cancha Reservada!' : 'No se pudo reservar'),
-          ],
-        ),
-        content: SingleChildScrollView(
-          child: Text(
-            success 
-              ? 'Has reservado exitosamente:\n\n'
-                  '• Cancha: $courtName\n'
-                  '• Precio: $price\n'
-                  '• Deporte: ${widget.eventData?['sport'] ?? 'N/A'}\n'
-                  '• Fecha: ${widget.eventData?['date'] ?? 'N/A'}\n'
-                  '• Hora: ${widget.eventData?['time'] ?? 'N/A'}\n'
-                  '• Duración: ${widget.eventData?['duration'] ?? 'N/A'} min\n'
-                  '• Faltan: ${widget.eventData?['missingPlayers'] ?? 'N/A'} jugadores'
-              : (message ?? 'Error al reservar $courtName. Por favor, inténtalo de nuevo.'),
-          ),
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              context.goNamed(RouteNames.home);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.textOnPrimary,
-            ),
-            child: const Text('Ir al Inicio'),
-          ),
-        ],
-      ),
+    // Navigate to reservation detail screen
+    ctx.goNamed(
+      RouteNames.reservationDetail,
+      extra: {
+        'field': field,
+        'selectedSlot': selectedSlot,
+        'eventData': widget.eventData,
+      },
     );
   }
+
+
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const CustomAppBar(
-        title: 'Canchas Disponibles',
+        title: 'Buscar Canchas',
         showBackButton: true,
       ),
       body: MultiProvider(
@@ -278,19 +195,52 @@ class _SuccessState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: ListView.builder(
-        itemCount: fields.length,
-        itemBuilder: (context, index) {
-          final field = fields[index];
-          return _FieldCardWithSlots(
-            field: field,
-            eventData: eventData,
-            onBook: onBook,
-          );
-        },
-      ),
+    return Column(
+      children: [
+        // Header with date, time and duration
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          color: Colors.grey[50],
+          child: Column(
+            children: [
+              const Text(
+                'Canchas disponibles',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${eventData?['date'] ?? 'N/A'} | ${eventData?['time'] ?? 'N/A'} | ${eventData?['duration'] ?? 'N/A'} min',
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        // List of available courts
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: ListView.builder(
+              itemCount: fields.length,
+              itemBuilder: (context, index) {
+                final field = fields[index];
+                return _FieldCardWithSlots(
+                  field: field,
+                  eventData: eventData,
+                  onBook: onBook,
+                );
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -337,10 +287,19 @@ class _FieldCardWithSlotsState extends State<_FieldCardWithSlots> {
 
   @override
   Widget build(BuildContext context) {
-    return CourtCard(
-      field: widget.field,
-      availableSlots: _availableSlots,
-      onBook: (ctx, field, name, price, selectedSlot) => widget.onBook(ctx, field, name, price, selectedSlot),
+    if (_availableSlots.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      children: _availableSlots.map((slot) {
+        return CourtCard(
+          field: widget.field,
+          availableSlot: slot,
+          eventData: widget.eventData,
+          onBook: (ctx, field, name, price, selectedSlot) => widget.onBook(ctx, field, name, price, selectedSlot),
+        );
+      }).toList(),
     );
   }
 }

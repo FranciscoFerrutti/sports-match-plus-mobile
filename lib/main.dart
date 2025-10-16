@@ -17,9 +17,12 @@ import 'package:sportsmatch_plus/screens/my_events_screen.dart';
 import 'package:sportsmatch_plus/screens/new_event_screen.dart';
 import 'package:sportsmatch_plus/screens/profile_screen.dart';
 import 'package:sportsmatch_plus/screens/register_screen.dart';
+import 'package:sportsmatch_plus/screens/reservation_detail_screen.dart';
 import 'package:sportsmatch_plus/screens/search_filters_screen.dart';
 import 'package:sportsmatch_plus/theme/app_theme.dart';
 import 'package:sportsmatch_plus/providers/auth_provider.dart';
+import 'package:sportsmatch_plus/models/field.dart';
+import 'package:sportsmatch_plus/models/court_availability.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final GoRouter _router = GoRouter(
@@ -82,6 +85,24 @@ final GoRouter _router = GoRouter(
                 ? state.extra as Map<String, dynamic>
                 : null,
           ),
+        ),
+        GoRoute(
+          name: RouteNames.reservationDetail,
+          path: 'reservation-detail',
+          builder: (context, state) {
+            final args = state.extra as Map<String, dynamic>?;
+            if (args == null) {
+              return const Scaffold(
+                body: Center(child: Text('Error: No se encontraron datos de la reserva')),
+              );
+            }
+            return ReservationDetailScreen(
+              field: args['field'] as Field,
+              selectedSlot: args['selectedSlot'] as CourtAvailability,
+              eventData: args['eventData'] as Map<String, dynamic>?,
+              isViewOnly: args['isViewOnly'] as bool? ?? false,
+            );
+          },
         ),
         GoRoute(
           name: RouteNames.searchFilters,

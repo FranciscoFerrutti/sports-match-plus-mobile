@@ -1,26 +1,81 @@
 
 import 'package:sportsmatch_plus/constants/reservation_status.dart';
+import 'package:sportsmatch_plus/models/payment_info.dart';
 
 class Reservation {
   final String id;
   final String eventId;
   final String fieldId;
   final ReservationStatus status;
+  final double? cost;
+  final List<ReservedTimeSlot>? timeSlots;
+  final ReservedField? field;
+  final PaymentInfo? payment;
 
   Reservation({
     required this.id,
     required this.eventId,
     required this.fieldId,
     required this.status,
+    this.cost,
+    this.timeSlots,
+    this.field,
+    this.payment,
   });
 
   factory Reservation.fromJson(Map<String, dynamic> json) {
-    return Reservation(
-      id: json['id'],
-      eventId: json['eventId'],
-      fieldId: json['fieldId'],
-      status: ReservationStatus.fromString(json['status']),
-    );
+    try {
+      final id = json['id']?.toString();
+      final eventId = json['eventId']?.toString();
+      final fieldId = json['fieldId']?.toString();
+      final status = ReservationStatus.fromString(json['status']);
+      final cost = json['cost'] != null ? double.tryParse(json['cost'].toString()) : null;
+
+      // Parse timeSlots with debug
+      List<ReservedTimeSlot>? timeSlots;
+      if (json['timeSlots'] != null) {
+        try {
+          timeSlots = (json['timeSlots'] as List).map((e) {
+            return ReservedTimeSlot.fromJson(e);
+          }).toList();
+        } catch (e) {
+          rethrow;
+        }
+      }
+      
+      // Parse field with debug
+      ReservedField? field;
+      if (json['field'] != null) {
+        try {
+          field = ReservedField.fromJson(json['field']);
+        } catch (e) {
+          rethrow;
+        }
+      }
+      
+      // Parse payment with debug
+      PaymentInfo? payment;
+      if (json['payment'] != null) {
+        try {
+          payment = PaymentInfo.fromJson(json['payment']);
+        } catch (e) {
+          rethrow;
+        }
+      }
+      
+      return Reservation(
+        id: id!,
+        eventId: eventId!,
+        fieldId: fieldId!,
+        status: status,
+        cost: cost,
+        timeSlots: timeSlots,
+        field: field,
+        payment: payment,
+      );
+    } catch (e) {
+      rethrow;
+    }
   }
 
   Map<String, dynamic> toJson() {
@@ -29,6 +84,96 @@ class Reservation {
       'eventId': eventId,
       'fieldId': fieldId,
       'status': status.value,
+      if (cost != null) 'cost': cost,
+      if (timeSlots != null) 'timeSlots': timeSlots!.map((e) => e.toJson()).toList(),
+      if (field != null) 'field': field!.toJson(),
+      if (payment != null) 'payment': payment!.toJson(),
+    };
+  }
+}
+
+class ReservedTimeSlot {
+  final String id;
+  final String startTime;
+  final String endTime;
+  final String date;
+
+  ReservedTimeSlot({
+    required this.id,
+    required this.startTime,
+    required this.endTime,
+    required this.date,
+  });
+
+  factory ReservedTimeSlot.fromJson(Map<String, dynamic> json) {
+    try {
+      final id = json['id']?.toString();
+      final startTime = json['startTime']?.toString();
+      final endTime = json['endTime']?.toString();
+      final date = json['date']?.toString();
+      return ReservedTimeSlot(
+        id: id!,
+        startTime: startTime!,
+        endTime: endTime!,
+        date: date!,
+      );
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'startTime': startTime,
+      'endTime': endTime,
+      'date': date,
+    };
+  }
+}
+
+class ReservedField {
+  final String name;
+  final String clubId;
+  final String clubName;
+  final String description;
+  final String address;
+
+  ReservedField({
+    required this.name,
+    required this.clubId,
+    required this.clubName,
+    required this.description,
+    required this.address,
+  });
+
+  factory ReservedField.fromJson(Map<String, dynamic> json) {
+    try {
+      final name = json['name']?.toString();
+      final clubId = json['clubId']?.toString();
+      final clubName = json['clubName']?.toString();
+      final description = json['description']?.toString();
+      final address = json['address']?.toString();
+
+      return ReservedField(
+        name: name!,
+        clubId: clubId!,
+        clubName: clubName!,
+        description: description!,
+        address: address!,
+      );
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'name': name,
+      'clubId': clubId,
+      'clubName': clubName,
+      'description': description,
+      'address': address,
     };
   }
 }

@@ -6,6 +6,9 @@ import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/models/reservation.dart';
 import 'package:sportsmatch_plus/models/sport.dart';
 import 'package:sportsmatch_plus/models/user.dart';
+import 'package:sportsmatch_plus/models/field.dart';
+import 'package:sportsmatch_plus/models/court_availability.dart';
+import 'package:sportsmatch_plus/constants/reservation_status.dart';
 import 'package:sportsmatch_plus/providers/event_provider.dart';
 import 'package:sportsmatch_plus/providers/reservation_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
@@ -33,8 +36,6 @@ class EventDetailScreen extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => ReservationProvider()..loadReservationsByEvent(eventId),
         ),
-        // SportProvider and UserProvider should already be global,
-        // but if not, you can add them here too
       ],
       child: _EventDetailScreenContent(eventId: eventId),
     );
@@ -91,6 +92,55 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
     ]);
   }
 
+  void _navigateToReservationDetail(BuildContext context, Reservation reservation) {
+    // Create a mock Field and CourtAvailability from reservation data
+    if (reservation.field != null && reservation.timeSlots != null && reservation.timeSlots!.isNotEmpty) {
+      final reservedField = reservation.field!;
+      final reservedTimeSlot = reservation.timeSlots!.first;
+      
+      // Create Field object from ReservedField
+      final field = Field(
+        id: int.parse(reservedField.clubId),
+        name: reservedField.name,
+        description: reservedField.description,
+        cost: reservation.cost ?? 0.0,
+        capacity: 10, // Default capacity since it's not in ReservedField
+        clubId: int.parse(reservedField.clubId),
+        sports: null,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+        slotDuration: 60, // Default duration
+      );
+      
+      // Create CourtAvailability object from ReservedTimeSlot
+      final courtAvailability = CourtAvailability(
+        id: int.parse(reservedTimeSlot.id),
+        fieldId: int.parse(reservation.fieldId),
+        reservationId: reservation.id,
+        availabilityDate: reservedTimeSlot.date,
+        startTime: reservedTimeSlot.startTime,
+        endTime: reservedTimeSlot.endTime,
+        slotStatus: 'reserved',
+        createdAt: DateTime.now().toIso8601String(),
+        updatedAt: DateTime.now().toIso8601String(),
+      );
+      
+      context.goNamed(
+        RouteNames.reservationDetail,
+        extra: {
+          'field': field,
+          'selectedSlot': courtAvailability,
+          'eventData': null,
+          'isViewOnly': true, // Flag to indicate this is view-only mode
+        },
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo cargar la información de la reserva')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer4<EventProvider, ReservationProvider, SportProvider, UserProvider>(
@@ -135,6 +185,11 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
         }
 
         final List<Reservation> reservations = resProv.reservations;
+        
+        // Filter out cancelled reservations
+        final List<Reservation> activeReservations = reservations
+            .where((reservation) => reservation.status != ReservationStatus.cancelled)
+            .toList();
         final List<Sport> sports = sportProv.sports;
         final User? currUser = userProv.user;
 
@@ -161,14 +216,17 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
                   children: [
                     _EventHeader(event: event, sportName: sportName),
                     const SizedBox(height: 16),
-                    _EventDescription(event: event),
-                    const SizedBox(height: 16),
-                    _ReservationSection(reservations: reservations),
+                    _ReservationSection(
+                      reservations: activeReservations,
+                      onViewDetail: (reservation) => _navigateToReservationDetail(context, reservation),
+                      event: event,
+                      currUser: currUser,
+                    ),
                     const SizedBox(height: 16),
                     _ActionSection(
                       event: event,
                       currUser: currUser,
-                      reservations: reservations,
+                      reservations: activeReservations,
                     ),
                   ],
                 ),
@@ -197,31 +255,59 @@ class _EventHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // Profile section with name and rating - CENTERED
+            Column(
               children: [
-                Expanded(
-                  child: Text(
-                    sportName,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
+                // Profile picture placeholder
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.person,
+                    size: 30,
+                    color: Colors.grey,
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(16),
+                const SizedBox(height: 16),
+                Text(
+                  event.organizerType == OrganizerType.USER 
+                    ? ('${event.userOwner?.firstName ?? ''} ${event.userOwner?.lastName ?? ''}'.trim().isEmpty ? 'Usuario' : '${event.userOwner?.firstName ?? ''} ${event.userOwner?.lastName ?? ''}'.trim())
+                    : (event.clubOwner?.name ?? 'Club'),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
                   ),
-                  child: Text(
-                    '${event.remaining} faltan',
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w600,
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.star,
+                      size: 16,
+                      color: Colors.amber,
                     ),
+                    const SizedBox(width: 4),
+                    const Text(
+                      '0.0/5 | 0 partidos',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  sportName,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ],
@@ -229,11 +315,11 @@ class _EventHeader extends StatelessWidget {
             const Divider(height: 24),
             _InfoRow(icon: Icons.calendar_today, label: 'Fecha', value: event.formattedDate),
             const SizedBox(height: 8),
-            _InfoRow(icon: Icons.access_time, label: 'Hora', value: event.formattedTime),
+            _InfoRow(icon: Icons.trending_up, label: 'Nivel', value: 'Avanzado'),
             const SizedBox(height: 8),
             _InfoRow(icon: Icons.location_on, label: 'Ubicación', value: event.location),
             const SizedBox(height: 8),
-            _InfoRow(icon: Icons.schedule, label: 'Duración', value: '${event.duration} min'),
+            _InfoRow(icon: Icons.description, label: 'Descripción', value: event.description.isNotEmpty ? event.description : 'Sin descripción'),
           ],
         ),
       ),
@@ -276,51 +362,27 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
-class _EventDescription extends StatelessWidget {
-  final Event event;
-
-  const _EventDescription({required this.event});
-
-  @override
-  Widget build(BuildContext context) {
-    if (event.description.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Descripción',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              event.description,
-              style: const TextStyle(color: AppColors.textSecondary),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _ReservationSection extends StatelessWidget {
   final List<Reservation> reservations;
+  final Function(Reservation) onViewDetail;
+  final Event event;
+  final User? currUser;
 
-  const _ReservationSection({required this.reservations});
+  const _ReservationSection({
+    required this.reservations,
+    required this.onViewDetail,
+    required this.event,
+    required this.currUser,
+  });
 
   @override
   Widget build(BuildContext context) {
+    // Check if current user is the event owner
+    final bool isOwner = currUser != null && 
+        ((event.organizerType == OrganizerType.USER && currUser!.id == event.userOwner?.id) ||
+         (event.organizerType == OrganizerType.CLUB && currUser!.id.toString() == event.clubOwner?.id.toString()));
+
     if (reservations.isEmpty) {
       return Card(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -337,6 +399,9 @@ class _ReservationSection extends StatelessWidget {
       );
     }
 
+    final reservation = reservations.first; // Assuming one reservation per event
+    final statusText = _getStatusText(reservation.status);
+
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       elevation: 2,
@@ -345,49 +410,183 @@ class _ReservationSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Reservas',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            ...reservations.map((r) {
-              return Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.success.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
+            Row(
+              children: [
+                const Text(
+                  'Reserva:',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.check_circle, color: AppColors.success),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Cancha Reservada',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          Text(
-                            'Estado: ${r.status}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    statusText,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      color: AppColors.textSecondary,
                     ),
-                  ],
+                  ),
                 ),
-              );
-            }).toList(),
+              ],
+            ),
+            // Only show reservation buttons if user is the owner
+            if (isOwner) ...[
+              const SizedBox(height: 16),
+              _ReservationButtons(
+                reservation: reservation,
+                onViewDetail: onViewDetail,
+              ),
+            ],
           ],
+        ),
+      ),
+    );
+  }
+
+  String _getStatusText(ReservationStatus status) {
+    switch (status) {
+      case ReservationStatus.pending:
+        return "Esperando confirmación de club";
+      case ReservationStatus.confirmed:
+        return "Ya podes hacer el pago.";
+      case ReservationStatus.cancelled:
+        return "Esta reserva fue cancelada";
+      case ReservationStatus.completed:
+        return "Reserva completada";
+      case ReservationStatus.unknown:
+        return "Estado desconocido";
+    }
+  }
+}
+
+class _ReservationButtons extends StatelessWidget {
+  final Reservation reservation;
+  final Function(Reservation) onViewDetail;
+
+  const _ReservationButtons({
+    required this.reservation,
+    required this.onViewDetail,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    switch (reservation.status) {
+      case ReservationStatus.pending:
+        return Column(
+          children: [
+            _ActionButton(
+              text: "Ver detalle de reserva",
+              color: AppColors.primary,
+              onPressed: () {
+                onViewDetail(reservation);
+              },
+            ),
+            const SizedBox(height: 8),
+            _ActionButton(
+              text: "Cancelar reserva",
+              color: Colors.orange,
+              onPressed: () {
+                // TODO: Cancel reservation
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Funcionalidad próximamente')),
+                );
+              },
+            ),
+          ],
+        );
+      
+      case ReservationStatus.confirmed:
+        return Column(
+          children: [
+            _ActionButton(
+              text: "Ver detalle de reserva",
+              color: AppColors.primary,
+              onPressed: () {
+                onViewDetail(reservation);
+              },
+            ),
+            const SizedBox(height: 8),
+            _ActionButton(
+              text: "Pagar reserva",
+              color: AppColors.success,
+              onPressed: () {
+                // TODO: Navigate to payment
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Funcionalidad próximamente')),
+                );
+              },
+            ),
+            const SizedBox(height: 8),
+            _ActionButton(
+              text: "Cancelar reserva",
+              color: Colors.orange,
+              onPressed: () {
+                // TODO: Cancel reservation
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Funcionalidad próximamente')),
+                );
+              },
+            ),
+          ],
+        );
+      
+      case ReservationStatus.cancelled:
+        return _ActionButton(
+          text: "Esta reserva fue cancelada",
+          color: Colors.grey,
+          onPressed: null,
+        );
+      
+      case ReservationStatus.completed:
+        return _ActionButton(
+          text: "Reserva completada",
+          color: AppColors.success,
+          onPressed: null,
+        );
+      
+      case ReservationStatus.unknown:
+        return _ActionButton(
+          text: "Estado desconocido",
+          color: Colors.grey,
+          onPressed: null,
+        );
+    }
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  final String text;
+  final Color color;
+  final VoidCallback? onPressed;
+
+  const _ActionButton({
+    required this.text,
+    required this.color,
+    this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: color,
+          foregroundColor: onPressed != null ? Colors.white : Colors.black,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+        child: Text(
+          text,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
@@ -417,6 +616,7 @@ class _ActionSection extends StatelessWidget {
             : event.clubOwner?.id.toString());
     final bool hasReservation = reservations.isNotEmpty;
 
+    // Only show "Buscar Canchas" button if user is owner and has no reservations
     if (isOwner && !hasReservation) {
       return SizedBox(
         width: double.infinity,

@@ -5,10 +5,7 @@ import 'package:sportsmatch_plus/constants/expertise.dart';
 import 'package:sportsmatch_plus/constants/route_names.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/models/field.dart';
-import 'package:sportsmatch_plus/models/reservation.dart';
 import 'package:sportsmatch_plus/providers/event_owner_provider.dart';
-import 'package:sportsmatch_plus/providers/reservation_provider.dart';
-import 'package:sportsmatch_plus/providers/single_field_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
@@ -22,56 +19,22 @@ class EventCard extends StatelessWidget {
     this.onTap,
   });
 
-  String _getSportName(int sportId, BuildContext rootContext) {
-    return rootContext.read<SportProvider>().sports.firstWhere(
-          (s) => s.id == sportId,
-      orElse: () => throw Exception('Deporte no encontrado'),
-    ).name;
-  }
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(
-          create: (_) => ReservationProvider()
-            ..loadReservationsByEvent(event.id.toString()),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => EventOwnerProvider()..loadOwner(event),
-        ),
-      ],
-      child: Consumer2<ReservationProvider, EventOwnerProvider>(
-        builder: (context, reservationProvider, ownerProvider, child) {
-          if (reservationProvider.isLoading || ownerProvider.isLoading) {
+    return ChangeNotifierProvider(
+      create: (_) => EventOwnerProvider()..loadOwner(event),
+      child: Consumer<EventOwnerProvider>(
+        builder: (context, ownerProvider, child) {
+          if (ownerProvider.isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          final error = reservationProvider.errorMessage ?? ownerProvider.errorMessage;
-          if (error != null) {
-            return Center(child: Text(error));
+          if (ownerProvider.errorMessage != null) {
+            return Center(child: Text(ownerProvider.errorMessage!));
           }
 
-          final reservations = reservationProvider.reservations;
-          final Reservation? firstReservation =
-          reservations.isNotEmpty ? reservations.first : null;
-
-          // 🔧 Use conditional widget instead of conditional MultiProvider
-          return firstReservation != null
-              ? ChangeNotifierProvider(
-            create: (_) => SingleFieldProvider()
-              ..loadField(int.parse(firstReservation.fieldId)),
-            child: Consumer<SingleFieldProvider>(
-              builder: (context, fieldProvider, _) {
-                return _buildCard(
-                  context,
-                  ownerProvider,
-                  fieldProvider.field,
-                );
-              },
-            ),
-          )
-              : _buildCard(context, ownerProvider, null);
+          return _buildCard(context, ownerProvider, null);
         },
       ),
     );
@@ -160,28 +123,6 @@ class EventCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-
-              // Field (if exists)
-              if (field != null)
-                Row(
-                  children: [
-                    const Icon(Icons.sports_tennis,
-                        size: 16, color: AppColors.success),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Cancha: ${field.name}',
-                        style: const TextStyle(
-                          color: AppColors.success,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
               const SizedBox(height: 12),
 
               // Missing players + duration

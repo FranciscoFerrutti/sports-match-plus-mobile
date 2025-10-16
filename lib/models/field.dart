@@ -8,7 +8,6 @@ class Field {
   final double cost;
   final int capacity;
   final int clubId;
-  final Club? club; // relación opcional
   final List<Sport>? sports; // relación muchos a muchos
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -23,7 +22,6 @@ class Field {
     required this.cost,
     required this.capacity,
     required this.clubId,
-    this.club,
     this.sports,
     required this.createdAt,
     required this.updatedAt,
@@ -47,9 +45,6 @@ class Field {
             (throw const FormatException("El campo cost no es numérico válido")),
         capacity: json['capacity'] is int ? json['capacity'] : int.parse(json['capacity'].toString()),
         clubId: json['club_id'] is int ? json['club_id'] : int.parse(json['club_id'].toString()),
-        club: json['club'] != null
-            ? Club.fromJson(json['club'] as Map<String, dynamic>)
-            : null,
         sports: json['sports'] != null
             ? (json['sports'] as List<dynamic>)
             .map((s) => Sport.fromJson(s as Map<String, dynamic>))
@@ -81,9 +76,6 @@ class Field {
     if (description != null) {
       data['description'] = description;
     }
-    if (club != null) {
-      data['club'] = club!.toJson();
-    }
     if (sports != null && sports!.isNotEmpty) {
       data['sports'] = sports!.map((s) => s.toJson()).toList();
     }
@@ -111,7 +103,6 @@ class Field {
       cost: cost ?? this.cost,
       capacity: capacity ?? this.capacity,
       clubId: clubId ?? this.clubId,
-      club: club ?? this.club,
       sports: sports ?? this.sports,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

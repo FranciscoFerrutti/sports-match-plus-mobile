@@ -30,6 +30,28 @@ class Club {
   });
 
   factory Club.fromJson(Map<String, dynamic> json) {
+    // Handle location dynamically - can be either ClubLocation object or simple strings
+    ClubLocation? location;
+    if (json['location'] != null) {
+      if (json['location'] is Map<String, dynamic>) {
+        // It's a ClubLocation object
+        location = ClubLocation.fromJson(json['location']);
+      } else if (json['location'] is String) {
+        // It's a simple string, create a mock ClubLocation
+        location = ClubLocation(
+          id: 0, // Mock ID
+          clubId: json['id'] as int,
+          geohash: '', // Empty geohash
+          address: json['address'] as String? ?? '',
+          locality: json['location'] as String,
+          latitude: 0.0, // Mock coordinates
+          longitude: 0.0,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+      }
+    }
+
     return Club(
       id: json['id'] as int,
       name: json['name'] as String,
@@ -37,9 +59,7 @@ class Club {
       email: json['email'] as String,
       description: json['description'],
       imageUrl: json['image_url'],
-      location: json['location'] != null
-          ? ClubLocation.fromJson(json['location'])
-          : null,
+      location: location,
       fields: (json['fields'] as List<dynamic>? ?? [])
           .map((f) => Field.fromJson(f))
           .toList(),
