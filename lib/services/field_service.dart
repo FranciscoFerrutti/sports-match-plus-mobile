@@ -189,8 +189,6 @@ class FieldService {
     final availabilityUrl = '$_apiUrl/fields/$fieldId/availability?$query';
 
 
-    print(availabilityUrl);
-
     final availRes = await http.get(
       Uri.parse(availabilityUrl),
       headers: {

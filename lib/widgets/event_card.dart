@@ -23,8 +23,6 @@ class EventCard extends StatelessWidget {
   });
 
   String _getSportName(int sportId, BuildContext rootContext) {
-    print(rootContext.read<SportProvider>().sports);
-    print(sportId);
     return rootContext.read<SportProvider>().sports.firstWhere(
           (s) => s.id == sportId,
       orElse: () => throw Exception('Deporte no encontrado'),

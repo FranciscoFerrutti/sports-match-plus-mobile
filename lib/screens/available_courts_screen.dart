@@ -60,7 +60,6 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
 
       _showReservationDialog(courtName, price, success: reservationSuccess);
     } catch (e) {
-      print(e);
       _showReservationDialog(courtName, price, success: false);
     } finally {
       _setLoading(false);

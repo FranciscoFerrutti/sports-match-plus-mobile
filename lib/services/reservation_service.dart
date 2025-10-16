@@ -60,7 +60,6 @@ class ReservationService {
     required List<int> slotIds,
   }) async {
     final endpoint = '/reservations/event/$eventId';
-    print('Creating reservation at endpoint: $endpoint');
     final response = await _authenticatedFetch(
       endpoint,
       method: 'POST',
@@ -72,7 +71,6 @@ class ReservationService {
 
     if (response == null || !response.statusCode.toString().startsWith('2')) {
       _logger.severe('Error creating reservation: ${response?.statusCode}');
-      print( "${response?.statusCode}");
       return false;
     }
 
