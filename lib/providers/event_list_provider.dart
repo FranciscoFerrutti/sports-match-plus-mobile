@@ -46,8 +46,6 @@ class EventListProvider with ChangeNotifier {
         page: page,
         limit: limit,
       );
-      print(events);
-      print(queryString);
       final hasMore = events.length >= limit;
 
       return {
@@ -58,7 +56,6 @@ class EventListProvider with ChangeNotifier {
       };
     } catch (e) {
       _errorMessage = 'Error cargando eventos cercanos';
-      print(e);
       return {
         'events': <Event>[],
         'hasMore': false,

@@ -12,6 +12,7 @@ import 'package:sportsmatch_plus/widgets/empty_state.dart';
 import 'package:sportsmatch_plus/widgets/event_card.dart';
 import 'package:sportsmatch_plus/providers/filter_provider.dart';
 import 'package:sportsmatch_plus/models/event.dart';
+import 'package:sportsmatch_plus/models/user.dart';
 
 // Pantalla completa (para navegación directa desde login)
 class HomeScreen extends StatelessWidget {
@@ -97,6 +98,28 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     }
   }
 
+  /// Sort events based on user preferences (sports and locations)
+  List<Event> _sortEventsByUserPreferences(List<Event> events, User? currentUser) {
+    if (currentUser == null) {
+      return events;
+    }
+
+    final sortedEvents = List<Event>.from(events);
+    sortedEvents.sort((a, b) {
+      final userSports = currentUser.sports;
+      final userLocations = currentUser.locations;
+      
+      final aPriority = (userSports.contains(a.sportId) ? 1 : 0) +
+          (userLocations.any((loc) => a.location.contains(loc)) ? 1 : 0);
+      final bPriority = (userSports.contains(b.sportId) ? 1 : 0) +
+          (userLocations.any((loc) => b.location.contains(loc)) ? 1 : 0);
+          
+      return bPriority.compareTo(aPriority);
+    });
+    
+    return sortedEvents;
+  }
+
   Future<void> _loadEvents({required bool reset}) async {
     if (_isLoading || _isLoadingMore) return;
 
@@ -122,6 +145,12 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
       final filters = context.read<FilterProvider>().selectedFilters;
       final queryString = _buildQueryString(filters);
 
+      // Ensure user is loaded before fetching events for sorting
+      final userProvider = context.read<UserProvider>();
+      if (userProvider.user == null && authProvider.userId != 0) {
+        await userProvider.loadUser(authProvider.userId.toString());
+      }
+
       // Use loadNearEventsPaginated for proper pagination
       final pageToLoad = reset ? 0 : _currentPage;
       final result = await _eventListProvider.loadNearEventsPaginated(
@@ -134,12 +163,25 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
       final newEvents = result['events'] as List<Event>;
       final hasMore = result['hasMore'] as bool;
 
+      // Sort events based on user preferences (sports and locations)
+      final currentUser = userProvider.user;
+      List<Event> eventsToDisplay;
+      
+      if (reset) {
+        // For reset, sort only the new events
+        eventsToDisplay = _sortEventsByUserPreferences(List<Event>.from(newEvents), currentUser);
+      } else {
+        // For pagination, combine and sort the entire list to maintain proper order
+        final combinedEvents = [..._events, ...newEvents];
+        eventsToDisplay = _sortEventsByUserPreferences(combinedEvents, currentUser);
+      }
+
       setState(() {
         if (reset) {
-          _events = newEvents;
-          _currentPage = newEvents.isNotEmpty ? 1 : 0; // After loading page 0, next page is 1
+          _events = eventsToDisplay;
+          _currentPage = eventsToDisplay.isNotEmpty ? 1 : 0; // After loading page 0, next page is 1
         } else {
-          _events.addAll(newEvents);
+          _events = eventsToDisplay;
           _currentPage++; // Increment for next page
         }
 
