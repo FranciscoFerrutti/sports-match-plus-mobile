@@ -70,7 +70,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
         await sportProvider.loadSports();
       }
 
-      if (userProvider.user == null && authProvider.userId != null) {
+      if (userProvider.user == null && authProvider.userId != 0) {
         await userProvider.loadUser(authProvider.userId.toString());
       }
 
@@ -112,24 +112,38 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     });
 
     try {
-      final userId = context.read<AuthProvider>().userId;
+      final authProvider = context.read<AuthProvider>();
+      if (authProvider.userId == 0) {
+        _logger.warning(' Usuario no autenticado, no se pueden cargar eventos.');
+        return;
+      }
+      
+      final userId = authProvider.userId;
       final filters = context.read<FilterProvider>().selectedFilters;
-      final queryString = _buildQueryString(filters, page: _currentPage, limit: ITEMS_PER_PAGE);
+      final queryString = _buildQueryString(filters);
 
-      final newEvents = await _eventListProvider.loadEvents(queryString: queryString,);
+      // Use loadNearEventsPaginated for proper pagination
+      final pageToLoad = reset ? 0 : _currentPage;
+      final result = await _eventListProvider.loadNearEventsPaginated(
+        userId.toString(), 
+        page: pageToLoad,
+        limit: ITEMS_PER_PAGE,
+        queryString: queryString,
+      );
+
+      final newEvents = result['events'] as List<Event>;
+      final hasMore = result['hasMore'] as bool;
 
       setState(() {
         if (reset) {
           _events = newEvents;
+          _currentPage = newEvents.isNotEmpty ? 1 : 0; // After loading page 0, next page is 1
         } else {
           _events.addAll(newEvents);
+          _currentPage++; // Increment for next page
         }
 
-        _hasMore = newEvents.isNotEmpty;
-
-        if (newEvents.isNotEmpty) {
-          _currentPage++;
-        }
+        _hasMore = hasMore;
       });
     } catch (e, stackTrace) {
       _logger.severe('Error loading events', e, stackTrace);

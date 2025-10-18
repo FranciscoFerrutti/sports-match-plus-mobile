@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:logging/logging.dart';
 import 'package:sportsmatch_plus/constants/env_keys.dart';
+import 'package:sportsmatch_plus/constants/event_status.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/stores/secure_store.dart';
 
@@ -133,6 +134,34 @@ class EventService {
     }
   }
 
+  /// Fetch near events similar to React Native implementation with pagination support
+  Future<List<Event>> fetchNearEvents(String userId, {
+    String? queryString = "",
+    int page = 0,
+    int limit = 10,
+  }) async {
+    try {
+      // Build the query string with userId, filterOut=true, and pagination
+      final additionalParams = queryString != null && queryString.isNotEmpty ? '&$queryString' : '';
+      final baseQueryString = 'userId=$userId&filterOut=true$additionalParams&page=$page&limit=$limit';
+      
+      final events = await fetchEvents(queryString: baseQueryString);
+
+      if (events.isEmpty) {
+        return [];
+      }
+
+      // Filter events based on remaining > 0 and status !== FINALIZED
+      final filteredEvents = events.where((event) {
+        return event.remaining > 0 && event.status != EventStatus.FINALIZED.value;
+      }).toList();
+
+      return filteredEvents;
+    } catch (err) {
+      _logger.severe('🚨 Error en fetchNearEvents:', err);
+      return [];
+    }
+  }
 
   Future<Event> fetchEventById(String eventId) async {
     final endpoint = '/events/$eventId';

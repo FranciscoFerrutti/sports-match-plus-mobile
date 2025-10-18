@@ -32,6 +32,42 @@ class EventListProvider with ChangeNotifier {
     }
   }
 
+  /// Load near events with pagination support
+  Future<Map<String, dynamic>> loadNearEventsPaginated(
+      String userId, {
+        int page = 0,
+        int limit = 10,
+        String? queryString = "",
+      }) async {
+    try {
+      final events = await _eventService.fetchNearEvents(
+        userId, 
+        queryString: queryString,
+        page: page,
+        limit: limit,
+      );
+      print(events);
+      print(queryString);
+      final hasMore = events.length >= limit;
+
+      return {
+        'events': List<Event>.from(events),
+        'hasMore': hasMore,
+        'page': page,
+        'limit': limit,
+      };
+    } catch (e) {
+      _errorMessage = 'Error cargando eventos cercanos';
+      print(e);
+      return {
+        'events': <Event>[],
+        'hasMore': false,
+        'page': page,
+        'limit': limit,
+      };
+    }
+  }
+
 
   Future<Map<String, dynamic>> loadEventsByUserPaginated(
       String userId, {
