@@ -109,9 +109,16 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
     if (widget.eventData == null || selectedSlot == null) return;
 
     final reservationProvider = ctx.read<ReservationProvider>();
-    final eventId = widget.eventData?['eventId'];
+    final rawEventId = widget.eventData?['eventId'];
 
-    if (eventId == null) {
+    // Normalización segura del eventId
+    final int eventId = switch (rawEventId) {
+      int id => id,
+      String idStr => int.tryParse(idStr) ?? 0,
+      _ => 0,
+    };
+
+    if (eventId == 0) {
       ScaffoldMessenger.of(ctx).showSnackBar(
         const SnackBar(
           content: Text('Error: evento no válido'),
@@ -125,7 +132,7 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
 
     try {
       final success = await reservationProvider.createReservation(
-        eventId: int.tryParse(eventId) ?? 0,
+        eventId: eventId,
         fieldId: field.id,
         slotIds: [selectedSlot.id],
       );
@@ -155,6 +162,7 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
       }
     }
   }
+
 
   void _showSuccessDialog(BuildContext ctx) {
     showDialog(
