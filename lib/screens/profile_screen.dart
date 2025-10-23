@@ -47,17 +47,9 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
               title: const Text('Editar perfil'),
               onTap: () {
                 Navigator.of(context).pop();
-                context.pushNamed(RouteNames.editProfile)
-                //Navigator.of(context).push(
-                //  MaterialPageRoute(
-                //    builder: (context) => const EditProfileScreen(),
-                //  ),
-                //)
-                    .then((_) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted) setState(() {});
-                  });
-
+                context.pushNamed(RouteNames.editProfile).then((_) {
+                  if (!mounted) return;
+                  setState(() {});
                 });
               },
             ),

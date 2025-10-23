@@ -7,7 +7,6 @@ import 'package:sportsmatch_plus/widgets/event_card.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 import 'package:sportsmatch_plus/providers/user_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
-import 'package:sportsmatch_plus/services/event_service.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 
 import '../constants/route_names.dart';
@@ -36,7 +35,6 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
   final EventListProvider _eventListProvider = EventListProvider();
   bool _isInitialized = false;
 
-  // Pagination settings
   static const int ITEMS_PER_PAGE = 4;
 
   // Created events state
@@ -63,21 +61,20 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     _tabController = TabController(length: 2, vsync: this);
     _createdScrollController.addListener(_onCreatedScroll);
     _participatingScrollController.addListener(_onParticipatingScroll);
-    // Load initial data
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _initializeData();
+      if (mounted) _initializeData();
     });
   }
 
   Future<void> _initializeData() async {
     try {
-      // Ensure sports are loaded first
       final sportProvider = context.read<SportProvider>();
       if (sportProvider.sports.isEmpty) {
         await sportProvider.loadSports();
       }
 
-      // Then load user and events
+      if (!mounted) return;
+
       final user = context.read<UserProvider>().user;
       if (user != null) {
         await Future.wait([
@@ -86,17 +83,14 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
         ]);
       }
 
-      setState(() {
-        _isInitialized = true;
-      });
+      if (!mounted) return;
+      setState(() => _isInitialized = true);
     } catch (e) {
-      setState(() {
-        _isInitialized = true;
-      });
+      if (!mounted) return;
+      setState(() => _isInitialized = true);
     }
   }
 
-  // Detect when user scrolls to bottom of created events
   void _onCreatedScroll() {
     if (_createdScrollController.position.pixels >=
         _createdScrollController.position.maxScrollExtent * 0.85) {
@@ -109,11 +103,12 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     }
   }
 
-  // Detect when user scrolls to bottom of participating events
   void _onParticipatingScroll() {
     if (_participatingScrollController.position.pixels >=
         _participatingScrollController.position.maxScrollExtent * 0.85) {
-      if (_hasMoreParticipating && !_isLoadingParticipating && !_isLoadingMoreParticipating) {
+      if (_hasMoreParticipating &&
+          !_isLoadingParticipating &&
+          !_isLoadingMoreParticipating) {
         final user = context.read<UserProvider>().user;
         if (user != null) {
           _loadParticipatingEvents(user.id, reset: false);
@@ -125,6 +120,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
   Future<void> _loadCreatedEvents(String userId, {required bool reset}) async {
     if (_isLoadingCreated || _isLoadingMoreCreated) return;
 
+    if (!mounted) return;
     setState(() {
       if (reset) {
         _isLoadingCreated = true;
@@ -137,7 +133,14 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     });
 
     try {
-      final result = await _eventListProvider.loadEventsByUserPaginated(userId.toString(), page: _createdPage, limit: ITEMS_PER_PAGE);
+      final result = await _eventListProvider.loadEventsByUserPaginated(
+        userId.toString(),
+        page: _createdPage,
+        limit: ITEMS_PER_PAGE,
+      );
+
+      if (!mounted) return;
+
       final newEvents = result['events'] as List<Event>;
       final hasMore = result['hasMore'] ?? false;
 
@@ -147,20 +150,14 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
         } else {
           _createdEvents.addAll(newEvents);
         }
-
         _hasMoreCreated = hasMore;
-
-        // Only increment page if we got new events
-        if (newEvents.isNotEmpty) {
-          _createdPage++;
-        }
-
+        if (newEvents.isNotEmpty) _createdPage++;
       });
     } catch (e) {
-      setState(() {
-        _createdError = 'Error cargando eventos: $e';
-      });
+      if (!mounted) return;
+      setState(() => _createdError = 'Error cargando eventos: $e');
     } finally {
+      if (!mounted) return;
       setState(() {
         _isLoadingCreated = false;
         _isLoadingMoreCreated = false;
@@ -168,9 +165,11 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     }
   }
 
-  Future<void> _loadParticipatingEvents(String userId, {required bool reset}) async {
+  Future<void> _loadParticipatingEvents(String userId,
+      {required bool reset}) async {
     if (_isLoadingParticipating || _isLoadingMoreParticipating) return;
 
+    if (!mounted) return;
     setState(() {
       if (reset) {
         _isLoadingParticipating = true;
@@ -183,7 +182,14 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     });
 
     try {
-      final result = await _eventListProvider.loadEventsByParticipationPaginated(userId, page: _participatingPage, limit: ITEMS_PER_PAGE);
+      final result =
+      await _eventListProvider.loadEventsByParticipationPaginated(
+        userId,
+        page: _participatingPage,
+        limit: ITEMS_PER_PAGE,
+      );
+
+      if (!mounted) return;
 
       final newEvents = result['events'] as List<Event>;
       final hasMore = result['hasMore'] ?? false;
@@ -194,19 +200,14 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
         } else {
           _participatingEvents.addAll(newEvents);
         }
-
         _hasMoreParticipating = hasMore;
-
-        if (newEvents.isNotEmpty) {
-          _participatingPage++;
-        }
-
+        if (newEvents.isNotEmpty) _participatingPage++;
       });
     } catch (e) {
-      setState(() {
-        _participatingError = 'Error cargando eventos: $e';
-      });
+      if (!mounted) return;
+      setState(() => _participatingError = 'Error cargando eventos: $e');
     } finally {
+      if (!mounted) return;
       setState(() {
         _isLoadingParticipating = false;
         _isLoadingMoreParticipating = false;
@@ -237,7 +238,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
           IconButton(
             icon: const Icon(Icons.add, color: Colors.white),
             onPressed: () {
-              context.go("/" + RouteNames.newEvent);
+              context.go("/${RouteNames.newEvent}");
             },
           ),
         ],
@@ -313,6 +314,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     );
   }
 }
+
 
 class _CreatedEventsTab extends StatefulWidget {
   final List<Event> events;
