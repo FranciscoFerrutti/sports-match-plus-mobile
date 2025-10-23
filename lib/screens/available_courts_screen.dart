@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:go_router/go_router.dart';
-import 'package:sportsmatch_plus/constants/route_names.dart';
 import 'package:sportsmatch_plus/models/field.dart';
 import 'package:sportsmatch_plus/models/court_availability.dart';
 import 'package:sportsmatch_plus/providers/reservation_provider.dart';
@@ -10,6 +8,7 @@ import 'package:sportsmatch_plus/providers/fields_provider.dart';
 import 'package:sportsmatch_plus/widgets/court_card.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
+import 'package:go_router/go_router.dart';
 
 class AvailableCourtsScreen extends StatefulWidget {
   final Map<String, dynamic>? eventData;
@@ -21,25 +20,7 @@ class AvailableCourtsScreen extends StatefulWidget {
 }
 
 class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
-
-
-  Future<void> _bookCourt(BuildContext ctx, Field field, String courtName, String price, CourtAvailability? selectedSlot) async {
-    if (widget.eventData == null || selectedSlot == null) {
-      return;
-    }
-
-    // Navigate to reservation detail screen
-    ctx.goNamed(
-      RouteNames.reservationDetail,
-      extra: {
-        'field': field,
-        'selectedSlot': selectedSlot,
-        'eventData': widget.eventData,
-      },
-    );
-  }
-
-
+  bool _isBooking = false;
 
   @override
   Widget build(BuildContext context) {
@@ -53,25 +34,38 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
           ChangeNotifierProvider(create: (_) => FieldsProvider()),
           ChangeNotifierProvider(create: (_) => ReservationProvider()),
         ],
-        child: Consumer<FieldsProvider>(
-          builder: (context, provider, _) {
-            _initializeProvider(provider);
+        child: Consumer2<FieldsProvider, ReservationProvider>(
+          builder: (context, fieldsProvider, reservationProvider, _) {
+            _initializeProvider(fieldsProvider);
 
-            if (provider.isLoading) return const _LoadingState();
-            if (provider.errorMessage != null) {
+            if (fieldsProvider.isLoading) return const _LoadingState();
+
+            if (fieldsProvider.errorMessage != null) {
               return _ErrorState(
-                message: provider.errorMessage!,
-                onRetry: () => _retryLoad(provider),
+                message: fieldsProvider.errorMessage!,
+                onRetry: () => _retryLoad(fieldsProvider),
               );
             }
-            if (provider.hasLoaded && provider.availableFields.isEmpty) {
-              return _EmptyState(onRetry: () => _retryLoad(provider));
+
+            if (fieldsProvider.hasLoaded && fieldsProvider.availableFields.isEmpty) {
+              return _EmptyState(onRetry: () => _retryLoad(fieldsProvider));
             }
 
-            return _SuccessState(
-              fields: provider.availableFields,
-              eventData: widget.eventData,
-              onBook: _bookCourt,
+            return Stack(
+              children: [
+                _SuccessState(
+                  fields: fieldsProvider.availableFields,
+                  eventData: widget.eventData,
+                  onBook: _bookCourt,
+                ),
+                if (_isBooking)
+                  Container(
+                    color: Colors.black.withOpacity(0.3),
+                    child: const Center(
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+              ],
             );
           },
         ),
@@ -101,6 +95,96 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
       durationMinutes: int.tryParse('${widget.eventData?['duration']}'),
       location: widget.eventData?['location'],
       sport: widget.eventData?['sport'],
+    );
+  }
+
+  /// Crea la reserva utilizando el ReservationProvider
+  Future<void> _bookCourt(
+      BuildContext ctx,
+      Field field,
+      String courtName,
+      String price,
+      CourtAvailability? selectedSlot,
+      ) async {
+    if (widget.eventData == null || selectedSlot == null) return;
+
+    final reservationProvider = ctx.read<ReservationProvider>();
+    final eventId = widget.eventData?['eventId'];
+
+    if (eventId == null) {
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        const SnackBar(
+          content: Text('Error: evento no válido'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isBooking = true);
+
+    try {
+      final success = await reservationProvider.createReservation(
+        eventId: int.tryParse(eventId) ?? 0,
+        fieldId: field.id,
+        slotIds: [selectedSlot.id],
+      );
+
+      if (!mounted) return;
+      setState(() => _isBooking = false);
+
+      if (success) {
+        _showSuccessDialog(ctx);
+      } else {
+        ScaffoldMessenger.of(ctx).showSnackBar(
+          const SnackBar(
+            content: Text('No se pudo crear la reserva. Intenta nuevamente.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      setState(() => _isBooking = false);
+      if (mounted) {
+        ScaffoldMessenger.of(ctx).showSnackBar(
+          const SnackBar(
+            content: Text('Ocurrió un error al crear la reserva.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  void _showSuccessDialog(BuildContext ctx) {
+    showDialog(
+      context: ctx,
+      barrierDismissible: false,
+      builder: (dialogCtx) {
+        return AlertDialog(
+          title: Row(
+            children: [
+              const Icon(Icons.check_circle, color: AppColors.success, size: 28),
+              const SizedBox(width: 8),
+              const Text('Reserva solicitada'),
+            ],
+          ),
+          content: const Text(
+            'Tu reserva fue solicitada correctamente. Te notificaremos cuando sea confirmada.',
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(dialogCtx).pop();
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (ctx.mounted) ctx.go('/');
+                });
+              },
+              child: const Text('Ir al inicio'),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -146,7 +230,9 @@ class _ErrorState extends StatelessWidget {
           const SizedBox(height: 8),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: Text(message, textAlign: TextAlign.center, style: TextStyle(color: Colors.grey[600])),
+            child: Text(message,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.grey[600])),
           ),
           const SizedBox(height: 16),
           ElevatedButton(onPressed: onRetry, child: const Text('Reintentar')),
@@ -185,7 +271,13 @@ class _EmptyState extends StatelessWidget {
 class _SuccessState extends StatelessWidget {
   final List<Field> fields;
   final Map<String, dynamic>? eventData;
-  final Future<void> Function(BuildContext ctx, Field field, String name, String price, CourtAvailability? selectedSlot) onBook;
+  final Future<void> Function(
+      BuildContext ctx,
+      Field field,
+      String name,
+      String price,
+      CourtAvailability? selectedSlot,
+      ) onBook;
 
   const _SuccessState({
     required this.fields,
@@ -223,7 +315,6 @@ class _SuccessState extends StatelessWidget {
             ],
           ),
         ),
-        // List of available courts
         Expanded(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -248,7 +339,13 @@ class _SuccessState extends StatelessWidget {
 class _FieldCardWithSlots extends StatefulWidget {
   final Field field;
   final Map<String, dynamic>? eventData;
-  final Future<void> Function(BuildContext ctx, Field field, String name, String price, CourtAvailability? selectedSlot) onBook;
+  final Future<void> Function(
+      BuildContext ctx,
+      Field field,
+      String name,
+      String price,
+      CourtAvailability? selectedSlot,
+      ) onBook;
 
   const _FieldCardWithSlots({
     required this.field,
@@ -271,25 +368,28 @@ class _FieldCardWithSlotsState extends State<_FieldCardWithSlots> {
 
   Future<void> _loadAvailableSlots() async {
     if (widget.eventData?['date'] == null) return;
-    
+
     try {
       final slots = await FieldService().fetchAvailabilityForField(
         fieldId: widget.field.id,
         date: widget.eventData!['date'],
       );
+
+      if (!mounted) return;
+
       setState(() {
         _availableSlots = slots.where((s) => s.isAvailable).toList();
       });
-    } catch (e) {
+    } catch (_) {
+      if (!mounted) return;
       setState(() => _availableSlots = []);
     }
   }
 
+
   @override
   Widget build(BuildContext context) {
-    if (_availableSlots.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    if (_availableSlots.isEmpty) return const SizedBox.shrink();
 
     return Column(
       children: _availableSlots.map((slot) {
@@ -297,7 +397,8 @@ class _FieldCardWithSlotsState extends State<_FieldCardWithSlots> {
           field: widget.field,
           availableSlot: slot,
           eventData: widget.eventData,
-          onBook: (ctx, field, name, price, selectedSlot) => widget.onBook(ctx, field, name, price, selectedSlot),
+          onBook: (ctx, field, name, price, selectedSlot) =>
+              widget.onBook(ctx, field, name, price, selectedSlot),
         );
       }).toList(),
     );

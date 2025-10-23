@@ -85,6 +85,10 @@ class _NewEventScreenState extends State<NewEventScreen> {
       _showErrorMessage('Por favor selecciona una hora');
       return false;
     }
+    if (_commentsController.text.isEmpty) {
+      _showErrorMessage('Por favor ingrese una descripcion para el evento');
+      return false;
+    }
     return true;
   }
 
@@ -134,62 +138,134 @@ class _NewEventScreenState extends State<NewEventScreen> {
   Future<void> _createEventWithoutCourt(BuildContext rootContext) async {
     if (!_validateForm()) return;
 
-    final sportId = rootContext.read<SportProvider>().sports
-        .firstWhere(
-          (s) => s.name.toLowerCase() == _selectedSport!.toLowerCase(),
-      orElse: () => throw Exception('Deporte no encontrado'),
-    ).id;
+    try {
+      final sportId = rootContext.read<SportProvider>().sports
+          .firstWhere(
+            (s) => s.name.toLowerCase() == _selectedSport!.toLowerCase(),
+        orElse: () => throw Exception('Deporte no encontrado'),
+      )
+          .id;
 
-    // keep a reference for future validation (e.g., organizer id)
-    final user = rootContext.read<UserProvider>().user;
+      final user = rootContext.read<UserProvider>().user;
+      final selectedLevelInt = _expertiseLabelToValue(_selectedLevel!);
 
-    int selectedLevelInt = _expertiseLabelToValue(_selectedLevel!);
-    DateTime schedule = buildSchedule(_dateController.text, _timeController.text);
-    // Ajuste requerido por API: restar 3 horas al horario ingresado por el usuario
-    final DateTime adjustedSchedule = schedule.subtract(const Duration(hours: 3));
+      final schedule = buildSchedule(_dateController.text, _timeController.text);
+      // Ajuste requerido por API: restar 3 horas al horario ingresado por el usuario
+      final adjustedSchedule = schedule.subtract(const Duration(hours: 3));
 
-    _setLoading(true);
-    await rootContext.read<EventProvider>().createEvent({
-      'sportId': sportId,
-      'expertise': selectedLevelInt,
-      'location': _selectedLocation,
-      // Enviar horario ajustado (-3 horas) en ISO8601
-      'schedule': adjustedSchedule.toIso8601String(),
-      'description': _commentsController.text,
-      'duration': _selectedDuration,
-      'remaining': _missingPlayers
-    });
-    _setLoading(false);
+      _setLoading(true);
 
-    if (!mounted) return;
-    _showSuccessDialog(
-      rootContext: rootContext,
-      title: "Evento creado",
-      message: "Tu evento se creó correctamente.",
-    );
+      await rootContext.read<EventProvider>().createEvent({
+        'sportId': sportId,
+        'expertise': selectedLevelInt,
+        'location': _selectedLocation,
+        'schedule': adjustedSchedule.toIso8601String(),
+        'description': _commentsController.text,
+        'duration': _selectedDuration,
+        'remaining': _missingPlayers,
+      });
+
+      if (!mounted) return;
+
+      _showSuccessDialog(
+        rootContext: rootContext,
+        title: "Evento creado",
+        message: "Tu evento se creó correctamente.",
+      );
+    } catch (e) {
+      // 👇 Captura cualquier excepción (por ejemplo, de red o del backend)
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo crear el evento. Intenta nuevamente.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      _setLoading(false);
+    }
   }
 
-  void _searchCourts() {
+  Future<void> _searchCourts() async {
     if (!_validateForm()) return;
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => AvailableCourtsScreen(
-          eventData: {
-            'sport': _selectedSport,
-            'level': _selectedLevel,
-            'location': _selectedLocation,
-            'date': _dateController.text,
-            'time': _timeController.text,
-            'missingPlayers': _missingPlayers,
-            'duration': _selectedDuration,
-            'comments': _commentsController.text,
-          },
-        ),
-      ),
-    );
+    final sportProvider = context.read<SportProvider>();
+    final eventProvider = context.read<EventProvider>();
+
+    try {
+      // Buscar sportId por nombre
+      final sportId = sportProvider.sports
+          .firstWhere(
+            (s) => s.name.toLowerCase() == _selectedSport!.toLowerCase(),
+        orElse: () => throw Exception('Deporte no encontrado'),
+      )
+          .id;
+
+      // Construir fecha/hora y ajustar huso horario
+      final schedule = buildSchedule(_dateController.text, _timeController.text);
+      final adjustedSchedule = schedule.subtract(const Duration(hours: 3));
+
+      _setLoading(true);
+
+      // Crear evento en backend
+      final createdEventId = await eventProvider.createEvent({
+        'sportId': sportId,
+        'expertise': _expertiseLabelToValue(_selectedLevel!),
+        'location': _selectedLocation,
+        'schedule': adjustedSchedule.toIso8601String(),
+        'description': _commentsController.text,
+        'duration': _selectedDuration,
+        'remaining': _missingPlayers,
+      });
+
+      _setLoading(false);
+
+      if (createdEventId == null) {
+        // Si la API no devolvió un ID, mostrar error
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No se pudo crear el evento. Intenta nuevamente.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      // ✅ Si el evento se creó, navegar a AvailableCourtsScreen con el ID
+      if (mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => AvailableCourtsScreen(
+              eventData: {
+                'eventId': createdEventId['eventId'],
+                'sport': _selectedSport,
+                'level': _selectedLevel,
+                'location': _selectedLocation,
+                'date': _dateController.text,
+                'time': _timeController.text,
+                'missingPlayers': _missingPlayers,
+                'duration': _selectedDuration,
+                'comments': _commentsController.text,
+              },
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      _setLoading(false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ocurrió un error al buscar canchas.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
+
 
   // -----------------------------
   // Dialogs

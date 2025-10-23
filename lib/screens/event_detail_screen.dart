@@ -475,6 +475,26 @@ class _ReservationButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Future<void> _cancelReservation(BuildContext ctx) async {
+      final resProvider = ctx.read<ReservationProvider>();
+      final success = await resProvider.cancelReservation(
+        eventId: eventId,
+        reservationId: reservation.id.toString(),
+      );
+
+      if (!ctx.mounted) return; // ✅ evita error si el widget se desmontó
+
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        SnackBar(
+          content: Text(
+            success
+                ? 'Reserva cancelada correctamente'
+                : 'Error al cancelar la reserva',
+          ),
+        ),
+      );
+    }
+
     switch (reservation.status) {
       case ReservationStatus.pending:
         return Column(
@@ -482,41 +502,24 @@ class _ReservationButtons extends StatelessWidget {
             _ActionButton(
               text: "Ver detalle de reserva",
               color: AppColors.primary,
-              onPressed: () {
-                onViewDetail(reservation);
-              },
+              onPressed: () => onViewDetail(reservation),
             ),
             const SizedBox(height: 8),
             _ActionButton(
               text: "Cancelar reserva",
               color: Colors.orange,
-              onPressedAsync: () async {
-                final resProvider = context.read<ReservationProvider>();
-                final success = await resProvider.cancelReservation(
-                  eventId: eventId, 
-                  reservationId: reservation.id.toString(),
-                );
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      success ? 'Reserva Cancelada' : 'Error cancelando la reserva'
-                    ),
-                  ),
-                );
-              },
+              onPressedAsync: () => _cancelReservation(context),
             ),
           ],
         );
-      
+
       case ReservationStatus.confirmed:
         return Column(
           children: [
             _ActionButton(
               text: "Ver detalle de reserva",
               color: AppColors.primary,
-              onPressed: () {
-                onViewDetail(reservation);
-              },
+              onPressed: () => onViewDetail(reservation),
             ),
             const SizedBox(height: 8),
             _ActionButton(
@@ -533,38 +536,25 @@ class _ReservationButtons extends StatelessWidget {
             _ActionButton(
               text: "Cancelar reserva",
               color: Colors.orange,
-              onPressedAsync: () async {
-                final resProvider = context.read<ReservationProvider>();
-                final success = await resProvider.cancelReservation(
-                  eventId: eventId, 
-                  reservationId: reservation.id.toString(),
-                );
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      success ? 'Reserva Cancelada' : 'Error cancelando la reserva'
-                    ),
-                  ),
-                );
-              },
+              onPressedAsync: () => _cancelReservation(context),
             ),
           ],
         );
-      
+
       case ReservationStatus.cancelled:
         return _ActionButton(
           text: "Esta reserva fue cancelada",
           color: Colors.grey,
           onPressed: null,
         );
-      
+
       case ReservationStatus.completed:
         return _ActionButton(
           text: "Reserva completada",
           color: AppColors.success,
           onPressed: null,
         );
-      
+
       case ReservationStatus.unknown:
         return _ActionButton(
           text: "Estado desconocido",
@@ -574,6 +564,7 @@ class _ReservationButtons extends StatelessWidget {
     }
   }
 }
+
 
 class _ActionButton extends StatelessWidget {
   final String text;
@@ -593,12 +584,26 @@ class _ActionButton extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
-        onPressed: onPressedAsync != null 
-          ? () async => await onPressedAsync!()
-          : onPressed,
+        onPressed: onPressedAsync != null
+            ? () async {
+          try {
+            await onPressedAsync!();
+          } catch (e) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Error inesperado: $e'),
+                  backgroundColor: Colors.red,
+                ),
+              );
+            }
+          }
+        }
+            : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: color,
-          foregroundColor: (onPressed != null || onPressedAsync != null) ? Colors.white : Colors.black,
+          foregroundColor:
+          (onPressed != null || onPressedAsync != null) ? Colors.white : Colors.black,
           padding: const EdgeInsets.symmetric(vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
