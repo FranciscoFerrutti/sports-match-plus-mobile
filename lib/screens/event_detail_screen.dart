@@ -10,12 +10,14 @@ import 'package:sportsmatch_plus/models/field.dart';
 import 'package:sportsmatch_plus/models/court_availability.dart';
 import 'package:sportsmatch_plus/constants/reservation_status.dart';
 import 'package:sportsmatch_plus/providers/event_provider.dart';
+import 'package:sportsmatch_plus/providers/payment_provider.dart';
 import 'package:sportsmatch_plus/providers/reservation_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
 import 'package:sportsmatch_plus/providers/user_provider.dart';
 import 'package:sportsmatch_plus/providers/auth_provider.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class EventDetailScreen extends StatelessWidget {
   final String eventId;
@@ -36,6 +38,7 @@ class EventDetailScreen extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => ReservationProvider()..loadReservationsByEvent(eventId),
         ),
+        ChangeNotifierProvider(create: (_) => PaymentProvider())
       ],
       child: _EventDetailScreenContent(eventId: eventId),
     );
@@ -526,10 +529,14 @@ class _ReservationButtons extends StatelessWidget {
               text: "Pagar reserva",
               color: AppColors.success,
               onPressed: () {
-                // TODO: Navigate to payment
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Funcionalidad próximamente')),
-                );
+                context.read<PaymentProvider>()
+                  .createPayment(reservation.id)
+                  .then((uri) => uri != null ? 
+                    launchUrl(uri) : 
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Error creando pago')),
+                    )
+                  );
               },
             ),
             const SizedBox(height: 8),
