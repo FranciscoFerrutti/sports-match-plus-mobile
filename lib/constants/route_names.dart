@@ -5,7 +5,7 @@ class RouteNames {
   static const String register = 'register';
   static const String profile = 'profile';
   static const String editProfile = 'edit-profile';
-  static const String events = 'events';
+  static const String myEvents = 'events';
   static const String eventDetails = 'event-details';
   static const String newEvent = 'new-event';
   static const String availableCourts = 'available-courts';

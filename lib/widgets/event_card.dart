@@ -54,7 +54,7 @@ class EventCard extends StatelessWidget {
       child: InkWell(
         onTap: () {
           //onTap?.call();
-          context.goNamed(RouteNames.eventDetails,pathParameters: {'eventId': event.id.toString()});
+          context.pushNamed(RouteNames.eventDetails,pathParameters: {'eventId': event.id.toString()});
         },
         borderRadius: BorderRadius.circular(12),
         child: Padding(

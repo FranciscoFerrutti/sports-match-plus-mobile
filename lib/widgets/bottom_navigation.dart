@@ -29,7 +29,7 @@ class AppBottomNavigation extends StatelessWidget {
         targetRoute = RouteNames.home;
         break;
       case 1:
-        targetRoute = RouteNames.events;
+        targetRoute = RouteNames.myEvents;
         break;
       case 2:
         targetRoute = RouteNames.profile;

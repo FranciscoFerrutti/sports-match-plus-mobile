@@ -59,7 +59,7 @@ final GoRouter _router = GoRouter(
           builder: (context, state) => const EditProfileScreen(),
         ),
         GoRoute(
-          name: RouteNames.events,
+          name: RouteNames.myEvents,
           path: 'events',
           builder: (context, state) => const MyEventsScreen(),
           routes: [

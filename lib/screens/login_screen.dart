@@ -129,20 +129,19 @@ class _LoginScreenState extends State<LoginScreen> {
             spacing: 16,
             children: [
               FullWidth(
-                auth.isLoading
-                    ? const CircularProgressIndicator()
-                    : FilledButton(
-                  onPressed: _isLoading
-                      ? null
-                      : () => _handleLogin(context),
+                FilledButton(
+                  onPressed: _isLoading ? null : () => _handleLogin(context),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
                   child: _isLoading
                       ? const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.loadingIndicator,
-                        ),
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.loadingIndicator,
+                    ),
                   )
                       : const Text('Iniciar sesión'),
                 ),
@@ -151,9 +150,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextButton(
                   onPressed: _isLoading
                       ? null
-                      : () {
-                    context.goNamed(RouteNames.register);
-                  },
+                      : () => context.goNamed(RouteNames.register),
                   child: const Text('¿Todavía no tenés cuenta?'),
                 ),
               ),
