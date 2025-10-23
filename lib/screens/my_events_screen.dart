@@ -73,7 +73,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
         await sportProvider.loadSports();
       }
 
-      if (!mounted) return;
+      if (!mounted) return; // 🔒 check
 
       final user = context.read<UserProvider>().user;
       if (user != null) {
@@ -83,13 +83,15 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
         ]);
       }
 
-      if (!mounted) return;
+      if (!mounted) return; // 🔒 check
+
       setState(() => _isInitialized = true);
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) return; // 🔒 check
       setState(() => _isInitialized = true);
     }
   }
+
 
   void _onCreatedScroll() {
     if (_createdScrollController.position.pixels >=

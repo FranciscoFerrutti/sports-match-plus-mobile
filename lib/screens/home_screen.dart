@@ -75,19 +75,23 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
         await userProvider.loadUser(authProvider.userId.toString());
       }
 
+      if (!mounted) return;
       setState(() {
         _isInitialized = true;
       });
 
+      if (!mounted) return;
       await _loadEvents(reset: true);
 
     } catch (e, stackTrace) {
       _logger.severe('Error initializing', e, stackTrace);
+      if (!mounted) return;
       setState(() {
         _isInitialized = true;
       });
     }
   }
+
 
   void _onScroll() {
     if (_scrollController.position.pixels >=
