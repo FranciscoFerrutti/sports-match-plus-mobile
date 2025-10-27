@@ -28,6 +28,16 @@ class UserProvider with ChangeNotifier {
     }
   }
 
+  Future<String?> fetchUserImage(String userId) async {
+    try {
+      final imageData = await _userService.fetchUserImage(userId);
+      return imageData;
+    } catch (e) {
+      _errorMessage = 'Error loading user image';
+    }
+    return null;
+  }
+
   Future<void> loadUser(String userId) async {
     _isLoading = true;
     _errorMessage = null;
