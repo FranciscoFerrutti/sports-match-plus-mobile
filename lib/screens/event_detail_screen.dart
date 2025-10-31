@@ -19,8 +19,10 @@ import 'package:sportsmatch_plus/providers/participant_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
 import 'package:sportsmatch_plus/providers/user_provider.dart';
 import 'package:sportsmatch_plus/providers/auth_provider.dart';
+import 'package:sportsmatch_plus/services/user_service.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
+import 'package:sportsmatch_plus/widgets/owner_participant_card.dart';
 
 class EventDetailScreen extends StatelessWidget {
   final String eventId;
@@ -327,7 +329,10 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
 
         return Scaffold(
           backgroundColor: Colors.grey[100],
-          appBar: const CustomAppBar(title: "Evento", showBackButton: true),
+          appBar: const CustomAppBar(
+            title: "Evento",
+            showBackButton: true,
+          ),
           body: RefreshIndicator(
             onRefresh: _onRefresh,
             child: SingleChildScrollView(
@@ -350,6 +355,7 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
                       currUser: currUser,
                       participantProvider: participantProv,
                       eventId: widget.eventId,
+                      displayEventStatus: event.status,
                     ),
                     const SizedBox(height: 16),
                     _ParticipantStatusSection(
@@ -378,11 +384,63 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
   }
 }
 
-class _EventHeader extends StatelessWidget {
+class _EventHeader extends StatefulWidget {
   final Event event;
   final String sportName;
 
   const _EventHeader({required this.event, required this.sportName});
+
+  @override
+  State<_EventHeader> createState() => _EventHeaderState();
+}
+
+class _EventHeaderState extends State<_EventHeader> {
+  User? _ownerUserFullProfile;
+  bool _isLoadingOwner = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOwnerProfile();
+  }
+
+  @override
+  void didUpdateWidget(_EventHeader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.event.id != widget.event.id || 
+        oldWidget.event.userOwner?.id != widget.event.userOwner?.id) {
+      _loadOwnerProfile();
+    }
+  }
+
+  Future<void> _loadOwnerProfile() async {
+    // Only load if it's a USER organizer and we have the owner ID
+    if (widget.event.organizerType != OrganizerType.USER || 
+        widget.event.userOwner == null) {
+      return;
+    }
+
+    setState(() {
+      _isLoadingOwner = true;
+    });
+
+    try {
+      final userService = UserService();
+      final userData = await userService.fetchUserProfile(widget.event.userOwner!.id);
+      if (mounted) {
+        setState(() {
+          _ownerUserFullProfile = User.fromJson(userData);
+          _isLoadingOwner = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingOwner = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -413,9 +471,9 @@ class _EventHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  event.organizerType == OrganizerType.USER 
-                    ? ('${event.userOwner?.firstName ?? ''} ${event.userOwner?.lastName ?? ''}'.trim().isEmpty ? 'Usuario' : '${event.userOwner?.firstName ?? ''} ${event.userOwner?.lastName ?? ''}'.trim())
-                    : (event.clubOwner?.name ?? 'Club'),
+                  widget.event.organizerType == OrganizerType.USER 
+                    ? ('${widget.event.userOwner?.firstName ?? ''} ${widget.event.userOwner?.lastName ?? ''}'.trim().isEmpty ? 'Usuario' : '${widget.event.userOwner?.firstName ?? ''} ${widget.event.userOwner?.lastName ?? ''}'.trim())
+                    : (widget.event.clubOwner?.name ?? 'Club'),
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -432,18 +490,26 @@ class _EventHeader extends StatelessWidget {
                       color: Colors.amber,
                     ),
                     const SizedBox(width: 4),
-                    const Text(
-                      '0.0/5 | 0 partidos', //todo user rating/ api call user/id/rating
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
+                    _isLoadingOwner
+                        ? const SizedBox(
+                            width: 12,
+                            height: 12,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(
+                            widget.event.organizerType == OrganizerType.USER && _ownerUserFullProfile != null
+                                ? '${_ownerUserFullProfile!.ratingValue.toStringAsFixed(1)}/5 | ${_ownerUserFullProfile!.matchesCount} partidos'
+                                : '0.0/5 | 0 partidos',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  sportName,
+                  widget.sportName,
                   style: const TextStyle(
                     fontSize: 14,
                     color: AppColors.textSecondary,
@@ -452,13 +518,13 @@ class _EventHeader extends StatelessWidget {
               ],
             ),
             const Divider(height: 24),
-            _InfoRow(icon: Icons.calendar_today, label: 'Fecha', value: event.formattedDate),
+            _InfoRow(icon: Icons.calendar_today, label: 'Fecha', value: widget.event.formattedDate),
             const SizedBox(height: 8),
-            _InfoRow(icon: Icons.trending_up, label: 'Nivel', value: Expertise.fromNumber(event.expertise).label),
+            _InfoRow(icon: Icons.trending_up, label: 'Nivel', value: Expertise.fromNumber(widget.event.expertise).label),
             const SizedBox(height: 8),
-            _InfoRow(icon: Icons.location_on, label: 'Ubicación', value: event.location),
+            _InfoRow(icon: Icons.location_on, label: 'Ubicación', value: widget.event.location),
             const SizedBox(height: 8),
-            _InfoRow(icon: Icons.description, label: 'Descripción', value: event.description.isNotEmpty ? event.description : 'Sin descripción'),
+            _InfoRow(icon: Icons.description, label: 'Descripción', value: widget.event.description.isNotEmpty ? widget.event.description : 'Sin descripción'),
           ],
         ),
       ),
@@ -765,12 +831,14 @@ class _ParticipantsListSection extends StatelessWidget {
   final User? currUser;
   final ParticipantProvider participantProvider;
   final String eventId;
+  final int displayEventStatus;
 
   const _ParticipantsListSection({
     required this.event,
     required this.currUser,
     required this.participantProvider,
     required this.eventId,
+    required this.displayEventStatus,
   });
 
   bool _isOwner() {
@@ -821,15 +889,6 @@ class _ParticipantsListSection extends StatelessWidget {
     );
   }
 
-  String _getParticipantName(Participant participant) {
-    if (participant.firstname != null && participant.lastname != null) {
-      return '${participant.firstname} ${participant.lastname}';
-    } else if (participant.firstname != null) {
-      return participant.firstname!;
-    }
-    return 'Usuario ${participant.userId}';
-  }
-
   @override
   Widget build(BuildContext context) {
     // Only show for event owner
@@ -842,37 +901,37 @@ class _ParticipantsListSection extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-            final allParticipants = participantProvider.participants;
+    final allParticipants = participantProvider.participants;
 
-            // Empty state message (only if event is not finalized)
-            if (allParticipants.isEmpty) {
-              if (event.status == EventStatus.FINALIZED.value) {
-                return const SizedBox.shrink();
-              }
-              return Card(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                elevation: 2,
-                child: const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Center(
-                    child: Text(
-                      "Aún no hay participantes",
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }
+    // Empty state message (only if event is not finalized)
+    if (allParticipants.isEmpty) {
+      if (event.status == EventStatus.FINALIZED.value) {
+        return const SizedBox.shrink();
+      }
+      return Card(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        elevation: 2,
+        child: const Padding(
+          padding: EdgeInsets.all(16),
+          child: Center(
+            child: Text(
+              "Aún no hay participantes",
+              style: TextStyle(
+                fontSize: 16,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
-            // Sort participants: accepted first, then pending
-            final sortedParticipants = List<Participant>.from(allParticipants)
-              ..sort((a, b) {
-                if (a.status == b.status) return 0;
-                return a.status ? -1 : 1; // true (accepted) comes first
-              });
+    // Sort participants: accepted first, then pending
+    final sortedParticipants = List<Participant>.from(allParticipants)
+      ..sort((a, b) {
+        if (a.status == b.status) return 0;
+        return a.status ? -1 : 1; // true (accepted) comes first
+      });
 
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -891,82 +950,22 @@ class _ParticipantsListSection extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-                    ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: sortedParticipants.length,
-                      separatorBuilder: (context, index) => const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        final participant = sortedParticipants[index];
-                final participantName = _getParticipantName(participant);
-                final isAccepted = participant.status;
-
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: participant.imageUrl != null && participant.imageUrl!.isNotEmpty
-                      ? CircleAvatar(
-                          backgroundImage: NetworkImage(participant.imageUrl!),
-                          radius: 20,
-                        )
-                      : CircleAvatar(
-                          backgroundColor: Colors.grey[300],
-                          radius: 20,
-                          child: Text(
-                            participant.firstname?.substring(0, 1).toUpperCase() ?? 
-                            participant.userId.toString(),
-                            style: const TextStyle(color: Colors.grey),
-                          ),
-                        ),
-                          title: Row(
-                            children: [
-                              Text(
-                                participantName,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              if (isAccepted) ...[
-                                const SizedBox(width: 8),
-                                const Text(
-                                  "Aceptado",
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontStyle: FontStyle.italic,
-                                    color: AppColors.success,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                  subtitle: participant.rating != null && participant.rating! > 0
-                      ? Row(
-                          children: [
-                            const Icon(Icons.star, size: 14, color: Colors.amber),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${participant.rating!.toStringAsFixed(1)}',
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                            if (participant.count != null && participant.count! > 0)
-                              Text(
-                                ' (${participant.count} partidos)',
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                          ],
-                        )
-                      : null,
-                  trailing: isAccepted
-                      ? IconButton(
-                          icon: const Icon(Icons.close, color: Colors.red),
-                          tooltip: 'Eliminar participante',
-                          onPressed: () => _handleRemoveParticipant(context, participant),
-                        )
-                      : IconButton(
-                          icon: const Icon(Icons.add, color: AppColors.success),
-                          tooltip: 'Aceptar participante',
-                          onPressed: () => _handleAcceptParticipant(context, participant),
-                        ),
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: sortedParticipants.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final participant = sortedParticipants[index];
+                return Center(
+                  child: OwnerParticipantCard(
+                    participant: participant,
+                    eventId: eventId,
+                    eventStatus: displayEventStatus,
+                    onAccept: () => _handleAcceptParticipant(context, participant),
+                    onRemove: () => _handleRemoveParticipant(context, participant),
+                    onRefetchEvent: () => participantProvider.loadParticipants(eventId),
+                  ),
                 );
               },
             ),

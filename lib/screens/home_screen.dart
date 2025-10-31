@@ -13,6 +13,7 @@ import 'package:sportsmatch_plus/widgets/event_card.dart';
 import 'package:sportsmatch_plus/providers/filter_provider.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/models/user.dart';
+import 'package:sportsmatch_plus/theme/app_colors.dart';
 
 // Pantalla completa (para navegación directa desde login)
 class HomeScreen extends StatelessWidget {
@@ -40,11 +41,13 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
   bool _isInitialized = false;
   static const int ITEMS_PER_PAGE = 10;
   List<Event> _events = [];
+  List<Event> _filteredEvents = [];
   bool _isLoading = false;
   bool _isLoadingMore = false;
   String? _errorMessage;
   int _currentPage = 0;
   bool _hasMore = true;
+  int? _selectedSportFilter; // Track selected sport filter
 
   @override
   void initState() {
@@ -186,6 +189,8 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
         }
 
         _hasMore = hasMore;
+        // Apply sport filter if selected
+        _applySportFilter();
       });
     } catch (e, stackTrace) {
       _logger.severe('Error loading events', e, stackTrace);
@@ -235,6 +240,25 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
         .join('&');
   }
 
+  void _applySportFilter() {
+    if (_selectedSportFilter == null) {
+      _filteredEvents = _events;
+    } else {
+      _filteredEvents = _events.where((e) => e.sportId == _selectedSportFilter).toList();
+    }
+  }
+
+  void _onSportFilterTapped(int? sportId) {
+    setState(() {
+      if (_selectedSportFilter == sportId) {
+        _selectedSportFilter = null; // Deselect if same
+      } else {
+        _selectedSportFilter = sportId; // Select new
+      }
+      _applySportFilter();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_isInitialized) {
@@ -261,67 +285,114 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
           ],
         ),
         Expanded(
-          child: _isLoading && _events.isEmpty
-              ? const Center(child: CircularProgressIndicator())
-              : _errorMessage != null && _events.isEmpty
-              ? Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline, size: 64, color: Colors.red),
-                const SizedBox(height: 16),
-                Text(
-                  _errorMessage!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.red),
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () => _loadEvents(reset: true),
-                  child: const Text('Reintentar'),
-                ),
-              ],
-            ),
-          )
-              : _events.isEmpty
-              ? const Center(
-            child: EmptyState(
-              message: 'No hay eventos disponibles en este momento.',
-            ),
-          )
-              : RefreshIndicator(
-            onRefresh: () => _loadEvents(reset: true),
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: _events.length +
-                  (_hasMore && _events.length >= ITEMS_PER_PAGE ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == _events.length) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 32),
+          child: Column(
+            children: [
+              // Sport Pills Filter
+              Consumer<SportProvider>(
+                builder: (context, sportProvider, _) {
+                  if (sportProvider.sports.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return Container(
+                    height: 70,
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
                     child: Center(
-                      child: Column(
-                        children: [
-                          const CircularProgressIndicator(),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Cargando más eventos...',
-                            style: TextStyle(
-                              color: Colors.grey[600],
-                              fontSize: 12,
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: sportProvider.sports.map((sport) {
+                          final isSelected = _selectedSportFilter == sport.id;
+                          return InkWell(
+                            onTap: () => _onSportFilterTapped(sport.id),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                              decoration: BoxDecoration(
+                                border: Border.all(color: AppColors.primary),
+                                borderRadius: BorderRadius.circular(20),
+                                color: isSelected ? AppColors.primary : Colors.white,
+                              ),
+                              child: Text(
+                                sport.name,
+                                style: TextStyle(
+                                  color: isSelected ? Colors.white : AppColors.primary,
+                                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                          );
+                        }).toList(),
                       ),
                     ),
                   );
-                }
+                },
+              ),
+              // Events List
+              Expanded(
+                child: _isLoading && _events.isEmpty
+                    ? const Center(child: CircularProgressIndicator())
+                    : _errorMessage != null && _events.isEmpty
+                    ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                      const SizedBox(height: 16),
+                      Text(
+                        _errorMessage!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.red),
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: () => _loadEvents(reset: true),
+                        child: const Text('Reintentar'),
+                      ),
+                    ],
+                  ),
+                )
+                    : _filteredEvents.isEmpty
+                    ? const Center(
+                  child: EmptyState(
+                    message: 'No hay eventos disponibles en este momento.',
+                  ),
+                )
+                    : RefreshIndicator(
+                  onRefresh: () => _loadEvents(reset: true),
+                  child: ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    itemCount: _filteredEvents.length +
+                        (_hasMore && _filteredEvents.length >= ITEMS_PER_PAGE ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index == _filteredEvents.length) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 32),
+                          child: Center(
+                            child: Column(
+                              children: [
+                                const CircularProgressIndicator(),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Cargando más eventos...',
+                                  style: TextStyle(
+                                    color: Colors.grey[600],
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
 
-                final event = _events[index];
-                return EventCard(event: event);
-              },
-            ),
+                      final event = _filteredEvents[index];
+                      return EventCard(event: event);
+                    },
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],

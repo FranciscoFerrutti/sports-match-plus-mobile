@@ -103,7 +103,6 @@ class Event {
 
   @override
   String toString() {
-    // TODO: implement toString
     return 'Event(id: $id,  description: $description, sportId: $sportId, duration: $duration, schedule: $schedule, location: $location, expertise: $expertise, remaining: $remaining, organizerType: $organizerType, status: $status, participants: $participants, userOwner: $userOwner, clubOwner: $clubOwner, createdAt: $createdAt, updatedAt: $updatedAt)';
   }
 }

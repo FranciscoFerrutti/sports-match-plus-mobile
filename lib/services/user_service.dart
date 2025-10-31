@@ -183,6 +183,39 @@ class UserService {
     }
   }
 
+  Future<bool> rateUser(String eventId, double rating, String participantId) async {
+    try {
+      _logger.info('RATING USER: $participantId WITH RATING: $rating FOR EVENT: $eventId');
+      
+      final token = await _secureStore.getToken();
+      if (token == null) {
+        throw Exception('No authentication token found');
+      }
+
+      final response = await http.post(
+        Uri.parse('$_apiUrl/users/$participantId/rating'),
+        headers: {
+          'Content-Type': 'application/json',
+          'c-api-key': token,
+        },
+        body: jsonEncode({
+          'eventId': eventId,
+          'rating': rating,
+        }),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        _logger.info('User rating submitted successfully');
+        return true;
+      } else {
+        throw Exception('HTTP error! status: ${response.statusCode}');
+      }
+    } catch (error) {
+      _logger.severe('Failed to rate user: $error');
+      rethrow;
+    }
+  }
+
   // Deportes disponibles
   static const List<String> availableSports = [
     'Fútbol',
