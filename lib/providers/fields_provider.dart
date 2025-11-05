@@ -9,8 +9,14 @@ import '../services/club_service.dart';
 
 class FieldsProvider with ChangeNotifier {
   final Logger _logger = Logger('FieldsProvider');
-  final FieldService _fieldService = FieldService();
-  final ClubService _clubService = ClubService();
+  final FieldService _fieldService;
+  final ClubService _clubService;
+
+  FieldsProvider({
+    FieldService? fieldService,
+    ClubService? clubService,
+  })  : _fieldService = fieldService ?? FieldService(),
+        _clubService = clubService ?? ClubService();
 
   bool _isLoading = false;
   String? _errorMessage;

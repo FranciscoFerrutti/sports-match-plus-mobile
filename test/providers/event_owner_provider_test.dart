@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 import 'package:sportsmatch_plus/providers/event_owner_provider.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/models/user.dart';
 import 'package:sportsmatch_plus/models/club.dart';
+import 'package:sportsmatch_plus/constants/event_status.dart';
 
 void main() {
   late EventOwnerProvider eventOwnerProvider;
@@ -25,58 +25,123 @@ void main() {
 
     group('loadOwner', () {
       test('should load user owner when organizerType is USER', () async {
-        // Create mock event with USER organizer
-        // Expected: user is set, club is null
+        final mockUser = User(
+          id: '1',
+          firstName: 'John',
+          lastName: 'Doe',
+          email: 'john@example.com',
+          phoneNumber: '1234567890',
+          country: 'Argentina',
+          birthDate: '1990-01-01',
+        );
+        
+        final mockEvent = Event(
+          id: 1,
+          description: 'Test Event',
+          sportId: 1,
+          duration: 90,
+          schedule: DateTime.now(),
+          location: 'Palermo',
+          expertise: 1,
+          remaining: 5,
+          organizerType: OrganizerType.USER,
+          status: EventStatus.RECRUITING.value,
+          userOwner: mockUser,
+        );
+        
+        await eventOwnerProvider.loadOwner(mockEvent);
+        
+        expect(eventOwnerProvider.user, mockUser);
+        expect(eventOwnerProvider.club, isNull);
+        expect(eventOwnerProvider.isLoading, false);
       });
 
       test('should load club owner when organizerType is CLUB', () async {
-        // Create mock event with CLUB organizer
-        // Expected: club is set, user is null
-      });
-
-      test('should set loading state during load', () async {
-        // Expected: isLoading is true during call, false after
+        final mockClub = Club(
+          id: 1,
+          name: 'Test Club',
+          phoneNumber: '1234567890',
+          email: 'club@example.com',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+        
+        final mockEvent = Event(
+          id: 1,
+          description: 'Test Event',
+          sportId: 1,
+          duration: 90,
+          schedule: DateTime.now(),
+          location: 'Palermo',
+          expertise: 1,
+          remaining: 5,
+          organizerType: OrganizerType.CLUB,
+          status: EventStatus.RECRUITING.value,
+          clubOwner: mockClub,
+        );
+        
+        await eventOwnerProvider.loadOwner(mockEvent);
+        
+        expect(eventOwnerProvider.club, mockClub);
+        expect(eventOwnerProvider.user, isNull);
+        expect(eventOwnerProvider.isLoading, false);
       });
 
       test('should set error message when userOwner is missing', () async {
-        // Create event with USER organizer but null userOwner
-        // Expected: errorMessage is set
-      });
-
-      test('should set error message when clubOwner is missing', () async {
-        // Create event with CLUB organizer but null clubOwner
-        // Expected: errorMessage is set
-      });
-
-      test('should clear previous owner data before loading', () async {
-        // Expected: user and club are null before loading
-      });
-
-      test('should notify listeners on state changes', () async {
-        var notified = false;
-        eventOwnerProvider.addListener(() {
-          notified = true;
-        });
-        // Load owner
-        // Expected: Listeners are notified
+        final mockEvent = Event(
+          id: 1,
+          description: 'Test Event',
+          sportId: 1,
+          duration: 90,
+          schedule: DateTime.now(),
+          location: 'Palermo',
+          expertise: 1,
+          remaining: 5,
+          organizerType: OrganizerType.USER,
+          status: EventStatus.RECRUITING.value,
+          userOwner: null,
+        );
+        
+        await eventOwnerProvider.loadOwner(mockEvent);
+        
+        expect(eventOwnerProvider.errorMessage, 'Error cargando dueño del evento');
       });
     });
 
     group('getOwnerName', () {
       test('should return user name when user owner is set', () {
-        // Set user owner
-        // Expected: Returns full name
-      });
-
-      test('should return club name when club owner is set', () {
-        // Set club owner
-        // Expected: Returns club name
+        final mockUser = User(
+          id: '1',
+          firstName: 'John',
+          lastName: 'Doe',
+          email: 'john@example.com',
+          phoneNumber: '1234567890',
+          country: 'Argentina',
+          birthDate: '1990-01-01',
+        );
+        
+        final mockEvent = Event(
+          id: 1,
+          description: 'Test Event',
+          sportId: 1,
+          duration: 90,
+          schedule: DateTime.now(),
+          location: 'Palermo',
+          expertise: 1,
+          remaining: 5,
+          organizerType: OrganizerType.USER,
+          status: EventStatus.RECRUITING.value,
+          userOwner: mockUser,
+        );
+        
+        eventOwnerProvider.loadOwner(mockEvent);
+        
+        expect(eventOwnerProvider.getOwnerName(), 'John Doe');
       });
 
       test('should return "Desconocido" when no owner is set', () {
-        // Expected: Returns "Desconocido"
+        expect(eventOwnerProvider.getOwnerName(), 'Desconocido');
       });
     });
   });
 }
-

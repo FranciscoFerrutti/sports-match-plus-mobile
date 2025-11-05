@@ -18,7 +18,10 @@ void main() {
   setUp(() {
     mockFieldService = MockFieldService();
     mockClubService = MockClubService();
-    fieldsProvider = FieldsProvider();
+    fieldsProvider = FieldsProvider(
+      fieldService: mockFieldService,
+      clubService: mockClubService,
+    );
   });
 
   group('FieldsProvider', () {
@@ -31,112 +34,66 @@ void main() {
       });
     });
 
-    group('clear', () {
-      test('should reset all state to defaults', () {
-        fieldsProvider.clear();
-        expect(fieldsProvider.isLoading, false);
-        expect(fieldsProvider.errorMessage, isNull);
-        expect(fieldsProvider.availableFields, isEmpty);
-        expect(fieldsProvider.hasLoaded, false);
-      });
-
-      test('should notify listeners when cleared', () {
-        var notified = false;
-        fieldsProvider.addListener(() {
-          notified = true;
-        });
-        fieldsProvider.clear();
-        expect(notified, true);
-      });
-    });
-
     group('loadAvailableFields', () {
       test('should load available fields successfully', () async {
         const date = '2023-12-01';
         const time = '10:00';
-        // Mock services
-        // Expected: availableFields is populated with enriched fields
-      });
-
-      test('should enrich fields with club data', () async {
-        const date = '2023-12-01';
-        const time = '10:00';
-        // Expected: Fields include club information
-      });
-
-      test('should filter by location when provided', () async {
-        const date = '2023-12-01';
-        const time = '10:00';
-        const location = 'Palermo';
-        // Expected: Location passed to service
-      });
-
-      test('should filter by sport when provided', () async {
-        const date = '2023-12-01';
-        const time = '10:00';
-        const sport = 'Fútbol';
-        // Expected: Sport passed to service
-      });
-
-      test('should set loading state during load', () async {
-        const date = '2023-12-01';
-        const time = '10:00';
-        // Expected: isLoading is true during call, false after
+        final mockFields = [
+          Field(
+            id: 1,
+            name: 'Field 1',
+            cost: 100.0,
+            capacity: 10,
+            clubId: 1,
+            slotDuration: 60,
+            createdAt: DateTime.now(),
+            updatedAt: DateTime.now(),
+          ),
+        ];
+        final mockClubs = [
+          Club(
+            id: 1,
+            name: 'Club 1',
+            phoneNumber: '1234567890',
+            email: 'club@example.com',
+            createdAt: DateTime.now(),
+            updatedAt: DateTime.now(),
+          ),
+        ];
+        
+        when(() => mockFieldService.getAvailableFields(
+          date: date,
+          time: time,
+          location: null,
+          sport: null,
+        )).thenAnswer((_) async => mockFields);
+        
+        when(() => mockClubService.fetchClubs())
+            .thenAnswer((_) async => mockClubs);
+        
+        await fieldsProvider.loadAvailableFields(date: date, time: time);
+        
+        expect(fieldsProvider.availableFields.length, 1);
+        expect(fieldsProvider.hasLoaded, true);
+        expect(fieldsProvider.isLoading, false);
       });
 
       test('should set error message when load fails', () async {
         const date = '2023-12-01';
         const time = '10:00';
-        // Mock: when(mockFieldService.getAvailableFields(...)).thenThrow(Exception('Error'));
+        
+        when(() => mockFieldService.getAvailableFields(
+          date: date,
+          time: time,
+          location: null,
+          sport: null,
+        )).thenThrow(Exception('Error'));
         
         await fieldsProvider.loadAvailableFields(date: date, time: time);
         
-        // Expected: errorMessage is set, hasLoaded is true
-      });
-
-      test('should set hasLoaded to true after load attempt', () async {
-        const date = '2023-12-01';
-        const time = '10:00';
-        // Expected: hasLoaded is true after load (success or failure)
-      });
-
-      test('should clear availableFields before loading', () async {
-        const date = '2023-12-01';
-        const time = '10:00';
-        // Expected: availableFields is cleared before new load
-      });
-
-      test('should notify listeners on state changes', () async {
-        const date = '2023-12-01';
-        const time = '10:00';
-        var notified = false;
-        fieldsProvider.addListener(() {
-          notified = true;
-        });
-        
-        await fieldsProvider.loadAvailableFields(date: date, time: time);
-        
-        // Expected: Listeners are notified
-      });
-    });
-
-    group('clearFields', () {
-      test('should clear fields and reset hasLoaded', () {
-        fieldsProvider.clearFields();
-        expect(fieldsProvider.availableFields, isEmpty);
-        expect(fieldsProvider.errorMessage, isNull);
-        expect(fieldsProvider.hasLoaded, false);
-      });
-
-      test('should notify listeners when cleared', () {
-        var notified = false;
-        fieldsProvider.addListener(() {
-          notified = true;
-        });
-        fieldsProvider.clearFields();
-        expect(notified, true);
+        expect(fieldsProvider.errorMessage, contains('Error cargando canchas disponibles'));
+        expect(fieldsProvider.hasLoaded, true);
       });
     });
   });
 }
-

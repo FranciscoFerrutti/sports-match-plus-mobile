@@ -6,8 +6,11 @@ import 'package:sportsmatch_plus/models/participant.dart';
 import 'package:sportsmatch_plus/services/participant_service.dart';
 
 class ParticipantProvider with ChangeNotifier {
-  final ParticipantService _participantService = ParticipantService();
+  final ParticipantService _participantService;
   final Logger _logger = Logger('ParticipantProvider');
+
+  ParticipantProvider({ParticipantService? participantService})
+      : _participantService = participantService ?? ParticipantService();
 
   bool _isLoading = false;
   String? _errorMessage;

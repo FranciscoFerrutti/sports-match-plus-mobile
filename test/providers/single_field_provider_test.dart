@@ -13,7 +13,7 @@ void main() {
 
   setUp(() {
     mockFieldService = MockFieldService();
-    singleFieldProvider = SingleFieldProvider();
+    singleFieldProvider = SingleFieldProvider(fieldService: mockFieldService);
   });
 
   group('SingleFieldProvider', () {
@@ -29,63 +29,36 @@ void main() {
     group('loadField', () {
       test('should load field successfully', () async {
         const fieldId = 1;
-        // Mock: when(mockFieldService.getField(fieldId)).thenAnswer((_) async => mockField);
+        final mockField = Field(
+          id: fieldId,
+          name: 'Field 1',
+          cost: 100.0,
+          capacity: 10,
+          clubId: 1,
+          slotDuration: 60,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+        
+        when(() => mockFieldService.getField(fieldId))
+            .thenAnswer((_) async => mockField);
         
         await singleFieldProvider.loadField(fieldId);
         
-        // Expected: field is set, hasLoaded is true
-      });
-
-      test('should set loading state during load', () async {
-        const fieldId = 1;
-        // Expected: isLoading is true during call, false after
+        expect(singleFieldProvider.field, mockField);
+        expect(singleFieldProvider.hasLoaded, true);
+        expect(singleFieldProvider.isLoading, false);
       });
 
       test('should set error message when load fails', () async {
         const fieldId = 1;
-        // Mock: when(mockFieldService.getField(...)).thenThrow(Exception('Error'));
         
-        try {
-          await singleFieldProvider.loadField(fieldId);
-        } catch (e) {
-          // Expected: errorMessage is set, exception rethrown
-        }
-      });
-
-      test('should set hasLoaded to false before loading', () async {
-        const fieldId = 1;
-        // Expected: hasLoaded is false before load completes
-      });
-
-      test('should set hasLoaded to true after successful load', () async {
-        const fieldId = 1;
-        // Expected: hasLoaded is true after successful load
-      });
-
-      test('should clear error message before loading', () async {
-        const fieldId = 1;
-        // Expected: errorMessage is null before new load
-      });
-
-      test('should notify listeners on state changes', () async {
-        const fieldId = 1;
-        var notified = false;
-        singleFieldProvider.addListener(() {
-          notified = true;
-        });
+        when(() => mockFieldService.getField(fieldId))
+            .thenThrow(Exception('Error'));
         
-        await singleFieldProvider.loadField(fieldId);
-        
-        // Expected: Listeners are notified
-      });
-
-      test('should rethrow exception on load failure', () async {
-        const fieldId = 1;
-        // Mock: when(mockFieldService.getField(...)).thenThrow(Exception('Error'));
-        
-        // Expected: Exception is rethrown
+        expect(() => singleFieldProvider.loadField(fieldId), throwsException);
+        expect(singleFieldProvider.errorMessage, 'Error al obtener el campo');
       });
     });
   });
 }
-
