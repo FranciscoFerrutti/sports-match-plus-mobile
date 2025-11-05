@@ -3,6 +3,7 @@ import 'package:sportsmatch_plus/constants/event_status.dart';
 import 'package:sportsmatch_plus/models/participant.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 import 'package:sportsmatch_plus/widgets/rating_modal.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const String DEFAULT_PROFILE_URL = "https://new-sportsmatch-user-pictures.s3.us-east-1.amazonaws.com/avatars/default-profile.png";
 
@@ -100,20 +101,25 @@ class _OwnerParticipantCardState extends State<OwnerParticipantCard> {
     );
   }
 
-  void _sendMessage() {
+  Future<void> _sendMessage() async {
     final phoneNumber = widget.participant.phoneNumber;
     if (phoneNumber != null && phoneNumber.isNotEmpty) {
       final firstName = widget.participant.firstname ?? 'participante';
       // Format phone number (remove spaces, +, etc. for WhatsApp URL)
       final cleanPhone = phoneNumber.replaceAll(RegExp(r'[\s\+\-\(\)]'), '');
       
-      // Try to launch URL - for now show a message since url_launcher isn't installed
-      // TODO: Install url_launcher package for proper URL launching
-      // final message = 'Hola $firstName. Nos vemos en el partido!';
-      // final whatsappUrl = 'https://api.whatsapp.com/send?phone=$cleanPhone&text=$message';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Abrir WhatsApp para $firstName: $cleanPhone')),
-      );
+      // Use WhatsApp URL format: https://wa.me/{phone}
+      final whatsappUrl = Uri.parse('https://wa.me/$cleanPhone');
+      
+      try {
+        await launchUrl(whatsappUrl, mode: LaunchMode.externalApplication);
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error al abrir WhatsApp para $firstName')),
+          );
+        }
+      }
     }
   }
 
