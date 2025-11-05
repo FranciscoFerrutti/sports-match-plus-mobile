@@ -16,6 +16,7 @@ import 'package:sportsmatch_plus/constants/event_status.dart';
 import 'package:sportsmatch_plus/constants/user_status.dart';
 import 'package:sportsmatch_plus/constants/expertise.dart';
 import 'package:sportsmatch_plus/providers/event_provider.dart';
+import 'package:sportsmatch_plus/providers/payment_provider.dart';
 import 'package:sportsmatch_plus/providers/reservation_provider.dart';
 import 'package:sportsmatch_plus/providers/participant_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
@@ -25,6 +26,7 @@ import 'package:sportsmatch_plus/services/user_service.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/owner_participant_card.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class EventDetailScreen extends StatelessWidget {
   final String eventId;
@@ -48,6 +50,9 @@ class EventDetailScreen extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => ParticipantProvider(),
         ),
+        ChangeNotifierProvider(
+          create: (_) => PaymentProvider(),
+        )
       ],
       child: _EventDetailScreenContent(eventId: eventId),
     );
@@ -91,7 +96,6 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
       if (userProv.user == null && authProvider.userId != 0) {
         await userProv.loadUser(authProvider.userId.toString());
       }
-      // Participants will be loaded automatically when event is available (in build method)
     } catch (e) {
       print('Error loading global data: $e');
     }
@@ -106,7 +110,7 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
       try {
         final participantProv = context.read<ParticipantProvider>();
         final currUser = context.read<UserProvider>().user;
-        
+
         if (currUser == null) return;
 
         final success = await participantProv.joinEvent(
@@ -157,7 +161,7 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
       try {
         final participantProv = context.read<ParticipantProvider>();
         final currUser = context.read<UserProvider>().user;
-        
+
         if (currUser == null) return;
 
         final success = await participantProv.quitEvent(
@@ -260,8 +264,8 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
     return Consumer5<EventProvider, ReservationProvider, ParticipantProvider, SportProvider, UserProvider>(
       builder: (context, eventProv, resProv, participantProv, sportProv, userProv, _) {
         // Load participants when event is available (only once)
-        if (eventProv.event != null && 
-            participantProv.participants.isEmpty && 
+        if (eventProv.event != null &&
+            participantProv.participants.isEmpty &&
             !participantProv.isLoading &&
             eventProv.event!.id.toString() == widget.eventId) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -450,7 +454,7 @@ class _EventHeaderState extends State<_EventHeader> {
   @override
   void didUpdateWidget(_EventHeader oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.event.id != widget.event.id || 
+    if (oldWidget.event.id != widget.event.id ||
         oldWidget.event.userOwner?.id != widget.event.userOwner?.id) {
       _loadOwnerProfile();
     }
@@ -458,7 +462,7 @@ class _EventHeaderState extends State<_EventHeader> {
 
   Future<void> _loadOwnerProfile() async {
     // Only load if it's a USER organizer and we have the owner ID
-    if (widget.event.organizerType != OrganizerType.USER || 
+    if (widget.event.organizerType != OrganizerType.USER ||
         widget.event.userOwner == null) {
       return;
     }
@@ -507,7 +511,7 @@ class _EventHeaderState extends State<_EventHeader> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  widget.event.organizerType == OrganizerType.USER 
+                  widget.event.organizerType == OrganizerType.USER
                     ? ('${widget.event.userOwner?.firstName ?? ''} ${widget.event.userOwner?.lastName ?? ''}'.trim().isEmpty ? 'Usuario' : '${widget.event.userOwner?.firstName ?? ''} ${widget.event.userOwner?.lastName ?? ''}'.trim())
                     : (widget.event.clubOwner?.name ?? 'Club'),
                   style: const TextStyle(
@@ -767,10 +771,14 @@ class _ReservationButtons extends StatelessWidget {
               text: "Pagar reserva",
               color: AppColors.success,
               onPressed: () {
-                // TODO: Navigate to payment
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Funcionalidad próximamente')),
-                );
+                context.read<PaymentProvider>()
+                  .createPayment(reservation.id)
+                  .then((uri) => uri != null ?
+                    launchUrl(uri) :
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Error creando pago')),
+                    )
+                  );
               },
             ),
             const SizedBox(height: 8),
@@ -1032,7 +1040,7 @@ class _ParticipantStatusSection extends StatelessWidget {
     }
 
     final userStatus = participantProvider.getUserStatus(currUser!.id.toString());
-    
+
     switch (userStatus) {
       case UserStatus.unenrolled:
         return null;
@@ -1046,7 +1054,7 @@ class _ParticipantStatusSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusMessage = _getStatusMessage();
-    
+
     if (statusMessage == null) {
       return const SizedBox.shrink();
     }
@@ -1099,7 +1107,7 @@ class _ActionSection extends StatelessWidget {
 
   bool _shouldShowButtons() {
     if (currUser == null) return false;
-    if (event.status == EventStatus.FINALIZED.value || 
+    if (event.status == EventStatus.FINALIZED.value ||
         event.status == EventStatus.IN_PROGRESS.value) {
       return false;
     }
@@ -1160,7 +1168,7 @@ class _ActionSection extends StatelessWidget {
       }
 
       final userStatus = participantProvider.getUserStatus(currUser!.id.toString());
-      
+
       if (userStatus == UserStatus.unenrolled) {
         return SizedBox(
           width: double.infinity,
