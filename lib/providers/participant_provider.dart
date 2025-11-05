@@ -13,6 +13,7 @@ class ParticipantProvider with ChangeNotifier {
   String? _errorMessage;
   List<Participant> _participants = [];
   bool _hasLoadedOnce = false; // Track if participants have been loaded at least once
+  bool _isDisposed = false;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -31,11 +32,17 @@ class ParticipantProvider with ChangeNotifier {
   int get pendingCount => pendingParticipants.length;
   int get acceptedCount => acceptedParticipants.length;
 
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
+
   /// Load participants for an event
   Future<void> loadParticipants(
-    String eventId, {
-    EventStatus? status,
-  }) async {
+      String eventId, {
+        EventStatus? status,
+      }) async {
     // Prevent multiple simultaneous loads
     if (_isLoading) {
       _logger.info('Participants already loading, skipping duplicate request');
@@ -44,7 +51,7 @@ class ParticipantProvider with ChangeNotifier {
 
     _isLoading = true;
     _errorMessage = null;
-    notifyListeners();
+    if (!_isDisposed) notifyListeners();
 
     try {
       _participants = await _participantService.fetchParticipants(
@@ -60,7 +67,7 @@ class ParticipantProvider with ChangeNotifier {
       _participants = [];
     } finally {
       _isLoading = false;
-      notifyListeners();
+      if (!_isDisposed) notifyListeners();
     }
   }
 

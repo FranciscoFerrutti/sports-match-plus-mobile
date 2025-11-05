@@ -392,6 +392,14 @@ class _EventHeader extends StatefulWidget {
 
   const _EventHeader({required this.event, required this.sportName});
 
+  @override
+  State<_EventHeader> createState() => _EventHeaderState();
+}
+
+class _EventHeaderState extends State<_EventHeader> {
+  User? _ownerUserFullProfile;
+  bool _isLoadingOwner = false;
+
   Widget buildAvatar(Event event, BuildContext rootContext) {
     if (event.organizerType != OrganizerType.USER) {
       return const Icon(Icons.person, size: 30, color: Colors.grey);
@@ -432,14 +440,6 @@ class _EventHeader extends StatefulWidget {
       },
     );
   }
-
-  @override
-  State<_EventHeader> createState() => _EventHeaderState();
-}
-
-class _EventHeaderState extends State<_EventHeader> {
-  User? _ownerUserFullProfile;
-  bool _isLoadingOwner = false;
 
   @override
   void initState() {
@@ -503,7 +503,7 @@ class _EventHeaderState extends State<_EventHeader> {
                   width: 60,
                   height: 60,
                   decoration: const BoxDecoration(shape: BoxShape.circle),
-                  child: buildAvatar(event, context),
+                  child: buildAvatar(widget.event, context),
                 ),
                 const SizedBox(height: 16),
                 Text(
