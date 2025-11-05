@@ -13,7 +13,7 @@ void main() {
 
   setUp(() {
     mockClubService = MockClubService();
-    clubProvider = ClubProvider();
+    clubProvider = ClubProvider(clubService: mockClubService);
   });
 
   group('ClubProvider', () {
@@ -28,52 +28,69 @@ void main() {
     group('loadClubById', () {
       test('should load club successfully', () async {
         const clubId = 1;
-        // Mock: when(mockClubService.fetchClubById(clubId)).thenAnswer((_) async => mockClub);
+        final mockClub = Club(
+          id: clubId,
+          name: 'Test Club',
+          phoneNumber: '1234567890',
+          email: 'club@example.com',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+        
+        when(() => mockClubService.fetchClubById(clubId))
+            .thenAnswer((_) async => mockClub);
         
         await clubProvider.loadClubById(clubId);
         
-        // Expected: club is set
+        expect(clubProvider.club, mockClub);
+        expect(clubProvider.isLoading, false);
       });
 
       test('should set loading state during load', () async {
         const clubId = 1;
-        // Expected: isLoading is true during call, false after
+        final mockClub = Club(
+          id: clubId,
+          name: 'Test Club',
+          phoneNumber: '1234567890',
+          email: 'club@example.com',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+        
+        when(() => mockClubService.fetchClubById(clubId))
+            .thenAnswer((_) async => Future.delayed(
+              const Duration(milliseconds: 100),
+              () => mockClub,
+            ));
+        
+        final future = clubProvider.loadClubById(clubId);
+        expect(clubProvider.isLoading, true);
+        
+        await future;
+        expect(clubProvider.isLoading, false);
       });
 
       test('should set error message when club is null', () async {
         const clubId = 1;
-        // Mock: when(mockClubService.fetchClubById(clubId)).thenAnswer((_) async => null);
+        
+        when(() => mockClubService.fetchClubById(clubId))
+            .thenAnswer((_) async => null);
         
         await clubProvider.loadClubById(clubId);
         
-        // Expected: errorMessage is set
+        expect(clubProvider.errorMessage, 'No se pudo cargar la información del club');
+        expect(clubProvider.club, isNull);
       });
 
       test('should set error message when load fails', () async {
         const clubId = 1;
-        // Mock: when(mockClubService.fetchClubById(clubId)).thenThrow(Exception('Error'));
+        
+        when(() => mockClubService.fetchClubById(clubId))
+            .thenThrow(Exception('Error'));
         
         await clubProvider.loadClubById(clubId);
         
-        // Expected: errorMessage is set
-      });
-
-      test('should not update state if disposed', () async {
-        const clubId = 1;
-        clubProvider.dispose();
-        // Expected: No state updates after dispose
-      });
-
-      test('should notify listeners on state changes', () async {
-        const clubId = 1;
-        var notified = false;
-        clubProvider.addListener(() {
-          notified = true;
-        });
-        
-        await clubProvider.loadClubById(clubId);
-        
-        // Expected: Listeners are notified
+        expect(clubProvider.errorMessage, contains('Error al cargar el club'));
       });
     });
 
@@ -92,20 +109,14 @@ void main() {
         clubProvider.clearClub();
         expect(notified, true);
       });
-
-      test('should not update state if disposed', () {
-        clubProvider.dispose();
-        clubProvider.clearClub();
-        // Expected: No state updates after dispose
-      });
     });
 
     group('dispose', () {
       test('should mark provider as disposed', () {
         clubProvider.dispose();
-        // Expected: notifyListeners() won't throw after dispose
+        // Should not throw when calling methods after dispose
+        clubProvider.clearClub();
       });
     });
   });
 }
-

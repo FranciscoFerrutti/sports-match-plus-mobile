@@ -5,7 +5,10 @@ import 'package:sportsmatch_plus/services/field_service.dart';
 
 class SingleFieldProvider with ChangeNotifier {
   final Logger _logger = Logger('SingleFieldProvider');
-  final FieldService _fieldService = FieldService();
+  final FieldService _fieldService;
+
+  SingleFieldProvider({FieldService? fieldService})
+      : _fieldService = fieldService ?? FieldService();
 
   bool _isLoading = false;
   String? _errorMessage;

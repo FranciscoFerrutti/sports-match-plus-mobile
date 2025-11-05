@@ -3,7 +3,10 @@ import 'package:sportsmatch_plus/models/sport.dart';
 import 'package:sportsmatch_plus/services/sport_service.dart';
 
 class SportProvider with ChangeNotifier {
-  final SportService _sportService = SportService();
+  final SportService _sportService;
+
+  SportProvider({SportService? sportService})
+      : _sportService = sportService ?? SportService();
 
   bool _isLoading = false;
   String? _errorMessage;

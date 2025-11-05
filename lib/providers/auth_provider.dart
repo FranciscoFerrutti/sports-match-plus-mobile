@@ -3,8 +3,8 @@ import 'package:sportsmatch_plus/services/auth_service.dart';
 import 'package:sportsmatch_plus/stores/secure_store.dart';
 
 class AuthProvider with ChangeNotifier {
-  final AuthService _authService = AuthService();
-  final SecureStore _secureStore = SecureStore();
+  final AuthService _authService;
+  final SecureStore _secureStore;
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -18,7 +18,11 @@ class AuthProvider with ChangeNotifier {
 
   bool get isAuthenticated => _token != null && _userId != 0;
 
-  AuthProvider() {
+  AuthProvider({
+    AuthService? authService,
+    SecureStore? secureStore,
+  })  : _authService = authService ?? AuthService(),
+        _secureStore = secureStore ?? SecureStore() {
     _loadAuthData();
   }
 

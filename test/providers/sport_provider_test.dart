@@ -13,9 +13,7 @@ void main() {
 
   setUp(() {
     mockSportService = MockSportService();
-    // Note: SportProvider creates its own service instance
-    // For proper testing, we'd need dependency injection
-    sportProvider = SportProvider();
+    sportProvider = SportProvider(sportService: mockSportService);
   });
 
   group('SportProvider', () {
@@ -33,61 +31,88 @@ void main() {
           Sport(id: 1, name: 'Fútbol'),
           Sport(id: 2, name: 'Básquet'),
         ];
-        // Mock: when(mockSportService.fetchSports()).thenAnswer((_) async => expectedSports);
+        
+        when(() => mockSportService.fetchSports())
+            .thenAnswer((_) async => expectedSports);
         
         await sportProvider.loadSports();
         
-        // Expected: sports list contains expectedSports
-        // Note: This will fail without proper mocking setup
+        expect(sportProvider.sports, expectedSports);
+        expect(sportProvider.isLoading, false);
+        expect(sportProvider.errorMessage, isNull);
       });
 
       test('should set loading state during load', () async {
-        // Expected: isLoading is true during call, false after
+        when(() => mockSportService.fetchSports())
+            .thenAnswer((_) async => Future.delayed(
+              const Duration(milliseconds: 100),
+              () => <Sport>[],
+            ));
+        
+        final future = sportProvider.loadSports();
+        expect(sportProvider.isLoading, true);
+        
+        await future;
+        expect(sportProvider.isLoading, false);
       });
 
       test('should clear error message on successful load', () async {
-        // Expected: errorMessage is null after successful load
+        // First set an error
+        sportProvider.loadSports();
+        await Future.delayed(const Duration(milliseconds: 50));
+        
+        when(() => mockSportService.fetchSports())
+            .thenAnswer((_) async => [Sport(id: 1, name: 'Fútbol')]);
+        
+        await sportProvider.loadSports();
+        expect(sportProvider.errorMessage, isNull);
       });
 
       test('should set error message when load fails', () async {
-        // Mock: when(mockSportService.fetchSports()).thenThrow(Exception('Error'));
+        when(() => mockSportService.fetchSports())
+            .thenThrow(Exception('Network error'));
         
         await sportProvider.loadSports();
         
-        // Expected: errorMessage is set
+        expect(sportProvider.errorMessage, 'Error loading sports data');
+        expect(sportProvider.sports, isEmpty);
       });
 
       test('should clear sports list before loading', () async {
-        // Expected: sports list is cleared before new load
-      });
-
-      test('should notify listeners on state changes', () async {
-        var notified = false;
-        sportProvider.addListener(() {
-          notified = true;
-        });
+        // Set some initial sports
+        when(() => mockSportService.fetchSports())
+            .thenAnswer((_) async => [Sport(id: 1, name: 'Fútbol')]);
         
         await sportProvider.loadSports();
+        expect(sportProvider.sports.length, 1);
         
-        // Expected: Listeners are notified
+        // Load again with empty list
+        when(() => mockSportService.fetchSports())
+            .thenAnswer((_) async => <Sport>[]);
+        
+        await sportProvider.loadSports();
+        expect(sportProvider.sports, isEmpty);
       });
 
       test('should handle empty sports list', () async {
-        // Mock: when(mockSportService.fetchSports()).thenAnswer((_) async => []);
+        when(() => mockSportService.fetchSports())
+            .thenAnswer((_) async => <Sport>[]);
         
         await sportProvider.loadSports();
         
-        // Expected: sports list is empty, no error
+        expect(sportProvider.sports, isEmpty);
+        expect(sportProvider.errorMessage, isNull);
       });
 
       test('should handle service exceptions gracefully', () async {
-        // Mock: when(mockSportService.fetchSports()).thenThrow(Exception('Network error'));
+        when(() => mockSportService.fetchSports())
+            .thenThrow(Exception('Network error'));
         
         await sportProvider.loadSports();
         
-        // Expected: errorMessage is set, sports list is empty
+        expect(sportProvider.errorMessage, 'Error loading sports data');
+        expect(sportProvider.sports, isEmpty);
       });
     });
   });
 }
-

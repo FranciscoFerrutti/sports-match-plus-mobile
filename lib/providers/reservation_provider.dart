@@ -3,7 +3,10 @@ import 'package:sportsmatch_plus/models/reservation.dart';
 import 'package:sportsmatch_plus/services/reservation_service.dart';
 
 class ReservationProvider with ChangeNotifier {
-  final ReservationService _reservationService = ReservationService();
+  final ReservationService _reservationService;
+
+  ReservationProvider({ReservationService? reservationService})
+      : _reservationService = reservationService ?? ReservationService();
 
   bool _isLoading = false;
   String? _errorMessage;

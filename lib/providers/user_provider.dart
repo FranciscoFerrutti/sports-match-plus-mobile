@@ -5,7 +5,10 @@ import 'package:sportsmatch_plus/models/user.dart';
 import 'package:sportsmatch_plus/services/user_service.dart';
 
 class UserProvider with ChangeNotifier {
-  final UserService _userService = UserService();
+  final UserService _userService;
+
+  UserProvider({UserService? userService})
+      : _userService = userService ?? UserService();
 
   bool _isLoading = false;
   String? _errorMessage;

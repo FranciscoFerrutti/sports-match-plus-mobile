@@ -3,7 +3,10 @@ import 'package:sportsmatch_plus/models/club.dart';
 import 'package:sportsmatch_plus/services/club_service.dart';
 
 class ClubProvider extends ChangeNotifier {
-  final ClubService _clubService = ClubService();
+  final ClubService _clubService;
+
+  ClubProvider({ClubService? clubService})
+      : _clubService = clubService ?? ClubService();
 
   Club? _club;
   bool _isLoading = false;

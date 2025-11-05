@@ -3,6 +3,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:sportsmatch_plus/providers/event_provider.dart';
 import 'package:sportsmatch_plus/services/event_service.dart';
 import 'package:sportsmatch_plus/models/event.dart';
+import 'package:sportsmatch_plus/constants/event_status.dart';
 
 // Mock classes
 class MockEventService extends Mock implements EventService {}
@@ -13,7 +14,7 @@ void main() {
 
   setUp(() {
     mockEventService = MockEventService();
-    eventProvider = EventProvider();
+    eventProvider = EventProvider(eventService: mockEventService);
   });
 
   group('EventProvider', () {
@@ -46,42 +47,95 @@ void main() {
     group('loadEvent', () {
       test('should load event successfully', () async {
         const eventId = '1';
-        // Mock: when(mockEventService.fetchEventById(eventId)).thenAnswer((_) async => mockEvent);
+        final mockEvent = Event(
+          id: 1,
+          description: 'Test Event',
+          sportId: 1,
+          duration: 90,
+          schedule: DateTime.now(),
+          location: 'Palermo',
+          expertise: 1,
+          remaining: 5,
+          organizerType: OrganizerType.USER,
+          status: EventStatus.RECRUITING.value,
+        );
+        
+        when(() => mockEventService.fetchEventById(eventId))
+            .thenAnswer((_) async => mockEvent);
         
         await eventProvider.loadEvent(eventId);
         
-        // Expected: event is set
+        expect(eventProvider.event, mockEvent);
+        expect(eventProvider.isLoading, false);
+        expect(eventProvider.errorMessage, isNull);
       });
 
       test('should set loading state during load', () async {
         const eventId = '1';
-        // Expected: isLoading is true during call, false after
+        final mockEvent = Event(
+          id: 1,
+          description: 'Test',
+          sportId: 1,
+          duration: 90,
+          schedule: DateTime.now(),
+          location: 'Palermo',
+          expertise: 1,
+          remaining: 5,
+          organizerType: OrganizerType.USER,
+          status: EventStatus.RECRUITING.value,
+        );
+        
+        when(() => mockEventService.fetchEventById(eventId))
+            .thenAnswer((_) async => Future.delayed(
+              const Duration(milliseconds: 100),
+              () => mockEvent,
+            ));
+        
+        final future = eventProvider.loadEvent(eventId);
+        expect(eventProvider.isLoading, true);
+        
+        await future;
+        expect(eventProvider.isLoading, false);
       });
 
       test('should set error message when load fails', () async {
         const eventId = '1';
-        // Mock: when(mockEventService.fetchEventById(eventId)).thenThrow(Exception('Error'));
+        
+        when(() => mockEventService.fetchEventById(eventId))
+            .thenThrow(Exception('Error'));
         
         await eventProvider.loadEvent(eventId);
         
-        // Expected: errorMessage is set
+        expect(eventProvider.errorMessage, 'Error cargando el evento');
+        expect(eventProvider.event, isNull);
       });
 
       test('should clear event before loading', () async {
         const eventId = '1';
-        // Expected: event is null before load completes
-      });
-
-      test('should notify listeners on state changes', () async {
-        const eventId = '1';
-        var notified = false;
-        eventProvider.addListener(() {
-          notified = true;
-        });
+        final mockEvent = Event(
+          id: 1,
+          description: 'Test',
+          sportId: 1,
+          duration: 90,
+          schedule: DateTime.now(),
+          location: 'Palermo',
+          expertise: 1,
+          remaining: 5,
+          organizerType: OrganizerType.USER,
+          status: EventStatus.RECRUITING.value,
+        );
         
-        await eventProvider.loadEvent(eventId);
+        when(() => mockEventService.fetchEventById(eventId))
+            .thenAnswer((_) async => Future.delayed(
+              const Duration(milliseconds: 50),
+              () => mockEvent,
+            ));
         
-        // Expected: Listeners are notified
+        final future = eventProvider.loadEvent(eventId);
+        // Event should be null initially
+        expect(eventProvider.event, isNull);
+        
+        await future;
       });
     });
 
@@ -97,34 +151,28 @@ void main() {
           'remaining': 10,
           'organizerType': 'USER',
         };
-        // Mock: when(mockEventService.createEvent(eventData)).thenAnswer((_) async => createdEventData);
+        final createdEventData = {
+          ...eventData,
+          'id': 1,
+        };
+        
+        when(() => mockEventService.createEvent(eventData))
+            .thenAnswer((_) async => createdEventData);
         
         final result = await eventProvider.createEvent(eventData);
         
-        // Expected: Result contains created event data
-      });
-
-      test('should set loading state during creation', () async {
-        final eventData = {'description': 'Test'};
-        // Expected: isLoading is true during call, false after
+        expect(result, createdEventData);
+        expect(eventProvider.isLoading, false);
       });
 
       test('should rethrow exception when creation fails', () async {
         final eventData = {'description': 'Test'};
-        // Mock: when(mockEventService.createEvent(eventData)).thenThrow(Exception('Error'));
         
-        // Expected: Exception is rethrown
-      });
-
-      test('should set error message when exception occurs', () async {
-        final eventData = {'description': 'Test'};
-        // Mock: when(mockEventService.createEvent(eventData)).thenThrow(Exception('Error'));
+        when(() => mockEventService.createEvent(eventData))
+            .thenThrow(Exception('Error'));
         
-        try {
-          await eventProvider.createEvent(eventData);
-        } catch (e) {
-          // Expected: errorMessage is set
-        }
+        expect(() => eventProvider.createEvent(eventData), throwsException);
+        expect(eventProvider.errorMessage, 'Error creando el evento');
       });
     });
 
@@ -132,55 +180,46 @@ void main() {
       test('should update event successfully', () async {
         const eventId = 1;
         const schedule = '2023-12-01T10:00:00Z';
-        // Mock: when(mockEventService.updateEvent(...)).thenAnswer((_) async => true);
+        
+        when(() => mockEventService.updateEvent(
+          eventId: eventId,
+          schedule: schedule,
+          description: null,
+          duration: null,
+        )).thenAnswer((_) async => true);
+        
+        // Set up event to reload
+        eventProvider.loadEvent('1');
+        await Future.delayed(const Duration(milliseconds: 50));
         
         final result = await eventProvider.updateEvent(
           eventId: eventId,
           schedule: schedule,
         );
         
-        // Expected: true
-      });
-
-      test('should reload event after successful update', () async {
-        const eventId = 1;
-        const schedule = '2023-12-01T10:00:00Z';
-        // Expected: loadEvent is called if event.id matches
-      });
-
-      test('should set loading state during update', () async {
-        const eventId = 1;
-        const schedule = '2023-12-01T10:00:00Z';
-        // Expected: isLoading is true during call, false after
+        expect(result, true);
+        expect(eventProvider.isLoading, false);
       });
 
       test('should set error message when update fails', () async {
         const eventId = 1;
         const schedule = '2023-12-01T10:00:00Z';
-        // Mock: when(mockEventService.updateEvent(...)).thenAnswer((_) async => false);
+        
+        when(() => mockEventService.updateEvent(
+          eventId: eventId,
+          schedule: schedule,
+          description: null,
+          duration: null,
+        )).thenAnswer((_) async => false);
         
         final result = await eventProvider.updateEvent(
           eventId: eventId,
           schedule: schedule,
         );
         
-        // Expected: errorMessage is set, result is false
-      });
-
-      test('should handle optional description parameter', () async {
-        const eventId = 1;
-        const schedule = '2023-12-01T10:00:00Z';
-        const description = 'Updated description';
-        // Expected: Update works with description
-      });
-
-      test('should handle optional duration parameter', () async {
-        const eventId = 1;
-        const schedule = '2023-12-01T10:00:00Z';
-        const duration = 120;
-        // Expected: Update works with duration
+        expect(result, false);
+        expect(eventProvider.errorMessage, contains('Error actualizando evento'));
       });
     });
   });
 }
-

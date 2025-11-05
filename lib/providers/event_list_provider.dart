@@ -3,7 +3,10 @@ import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/services/event_service.dart';
 
 class EventListProvider with ChangeNotifier {
-  final EventService _eventService = EventService();
+  final EventService _eventService;
+
+  EventListProvider({EventService? eventService})
+      : _eventService = eventService ?? EventService();
 
   bool _isLoading = false;
   String? _errorMessage;

@@ -2,7 +2,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:sportsmatch_plus/services/payment_service.dart';
 
 class PaymentProvider with ChangeNotifier {
-  final PaymentService _paymentService = PaymentService();
+  final PaymentService _paymentService;
+
+  PaymentProvider({PaymentService? paymentService})
+      : _paymentService = paymentService ?? PaymentService();
 
   bool _isLoading = false;
   String? _errorMessage;
