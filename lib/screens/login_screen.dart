@@ -9,7 +9,9 @@ import 'package:sportsmatch_plus/theme/app_colors.dart';
 import 'package:logging/logging.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final String? redirectPath;
+  
+  const LoginScreen({super.key, this.redirectPath});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -48,7 +50,23 @@ class _LoginScreenState extends State<LoginScreen> {
             backgroundColor: AppColors.successDark,
           ),
         );
-        context.go('/');
+        // Redirigir a la ruta original si existe y es válida, sino al home
+        final redirectPath = widget.redirectPath;
+        if (redirectPath != null && 
+            redirectPath.isNotEmpty && 
+            redirectPath != '/' && 
+            redirectPath != '/login' && 
+            redirectPath != '/register') {
+          // Usar goNamed si es una ruta nombrada, sino usar go
+          try {
+            context.go(redirectPath);
+          } catch (e) {
+            _logger.warning('Error al redirigir a $redirectPath, usando home: $e');
+            context.go('/home');
+          }
+        } else {
+          context.go('/home');
+        }
       }
     } else {
       _logger.warning('Error al iniciar sesión: ${authProvider.errorMessage}');

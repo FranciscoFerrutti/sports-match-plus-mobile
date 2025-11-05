@@ -53,8 +53,17 @@ class EventCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         onTap: () {
-          //onTap?.call();
-          context.pushNamed(RouteNames.eventDetails,pathParameters: {'eventId': event.id.toString()});
+          // Usar el callback si existe, sino usar la ruta directa
+          if (onTap != null) {
+            onTap!();
+          } else {
+            // Usar pushNamed con la ruta nombrada y pathParameters para que la URL muestre el ID
+            // pushNamed apila la ruta en el stack, permitiendo volver atrás con el botón back
+            context.pushNamed(
+              RouteNames.eventDetailsDeepLink,
+              pathParameters: {'eventId': event.id.toString()},
+            );
+          }
         },
         borderRadius: BorderRadius.circular(12),
         child: Padding(

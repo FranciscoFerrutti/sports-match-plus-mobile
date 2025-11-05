@@ -27,6 +27,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       ),
       backgroundColor: AppColors.primary,
       elevation: 0,
+      automaticallyImplyLeading: showBackButton,
       leading: showBackButton
           ? IconButton(
         icon: const Icon(Icons.arrow_back, color: AppColors.textOnPrimary),

@@ -49,8 +49,10 @@ class MyEventCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         onTap: () async {
+          // Usar pushNamed con la ruta nombrada y pathParameters para que la URL muestre el ID
+          // pushNamed apila la ruta en el stack, permitiendo volver atrás con el botón back
           await context.pushNamed(
-            RouteNames.eventDetails,
+            RouteNames.eventDetailsDeepLink,
             pathParameters: {'eventId': event.id.toString()},
           );
           // Refetch event data after returning from detail screen

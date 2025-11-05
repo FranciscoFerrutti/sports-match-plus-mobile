@@ -144,7 +144,6 @@ class EventService {
       // Build the query string with userId, filterOut=true, and pagination
       final additionalParams = queryString != null && queryString.isNotEmpty ? '&$queryString' : '';
       final baseQueryString = 'filterOut=true$additionalParams&page=$page&limit=$limit';
-      print(baseQueryString);
       final events = await fetchEvents(queryString: baseQueryString);
 
       if (events.isEmpty) {

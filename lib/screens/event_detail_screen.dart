@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sportsmatch_plus/constants/route_names.dart';
@@ -96,6 +95,7 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
       if (userProv.user == null && authProvider.userId != 0) {
         await userProv.loadUser(authProvider.userId.toString());
       }
+      // Participants will be loaded automatically when event is available (in build method)
     } catch (e) {
       print('Error loading global data: $e');
     }
@@ -110,7 +110,7 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
       try {
         final participantProv = context.read<ParticipantProvider>();
         final currUser = context.read<UserProvider>().user;
-
+        
         if (currUser == null) return;
 
         final success = await participantProv.joinEvent(
@@ -161,7 +161,7 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
       try {
         final participantProv = context.read<ParticipantProvider>();
         final currUser = context.read<UserProvider>().user;
-
+        
         if (currUser == null) return;
 
         final success = await participantProv.quitEvent(
@@ -243,8 +243,11 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
         updatedAt: DateTime.now().toIso8601String(),
       );
       
-      context.goNamed(
+      // /event/:eventId/reservation-detail
+      // Usar pushNamed para apilar la ruta y permitir volver atrás
+      context.pushNamed(
         RouteNames.reservationDetail,
+        pathParameters: {'eventId': widget.eventId},
         extra: {
           'field': field,
           'selectedSlot': courtAvailability,
@@ -264,8 +267,8 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
     return Consumer5<EventProvider, ReservationProvider, ParticipantProvider, SportProvider, UserProvider>(
       builder: (context, eventProv, resProv, participantProv, sportProv, userProv, _) {
         // Load participants when event is available (only once)
-        if (eventProv.event != null &&
-            participantProv.participants.isEmpty &&
+        if (eventProv.event != null && 
+            participantProv.participants.isEmpty && 
             !participantProv.isLoading &&
             eventProv.event!.id.toString() == widget.eventId) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -404,47 +407,6 @@ class _EventHeaderState extends State<_EventHeader> {
   User? _ownerUserFullProfile;
   bool _isLoadingOwner = false;
 
-  Widget buildAvatar(Event event, BuildContext rootContext) {
-    if (event.organizerType != OrganizerType.USER) {
-      return const Icon(Icons.person, size: 30, color: Colors.grey);
-    }
-
-    final user = event.userOwner!;
-    final futureImage = rootContext.read<UserProvider>().fetchUserImage(user.id);
-
-    return FutureBuilder<String?>(
-      future: futureImage,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const CircleAvatar(
-            radius: 30,
-            backgroundColor: Colors.grey,
-            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-          );
-        }
-
-        final base64Image = snapshot.data;
-        if (base64Image != null && base64Image.isNotEmpty) {
-          try {
-            final bytes = base64Decode(base64Image);
-            return ClipOval(
-              child: Image.memory(
-                bytes,
-                width: 60,
-                height: 60,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) =>
-                const Icon(Icons.person, size: 30, color: Colors.grey),
-              ),
-            );
-          } catch (_) {}
-        }
-
-        return const Icon(Icons.person, size: 30, color: Colors.grey);
-      },
-    );
-  }
-
   @override
   void initState() {
     super.initState();
@@ -454,7 +416,7 @@ class _EventHeaderState extends State<_EventHeader> {
   @override
   void didUpdateWidget(_EventHeader oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.event.id != widget.event.id ||
+    if (oldWidget.event.id != widget.event.id || 
         oldWidget.event.userOwner?.id != widget.event.userOwner?.id) {
       _loadOwnerProfile();
     }
@@ -462,7 +424,7 @@ class _EventHeaderState extends State<_EventHeader> {
 
   Future<void> _loadOwnerProfile() async {
     // Only load if it's a USER organizer and we have the owner ID
-    if (widget.event.organizerType != OrganizerType.USER ||
+    if (widget.event.organizerType != OrganizerType.USER || 
         widget.event.userOwner == null) {
       return;
     }
@@ -506,12 +468,19 @@ class _EventHeaderState extends State<_EventHeader> {
                 Container(
                   width: 60,
                   height: 60,
-                  decoration: const BoxDecoration(shape: BoxShape.circle),
-                  child: buildAvatar(widget.event, context),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.person,
+                    size: 30,
+                    color: Colors.grey,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  widget.event.organizerType == OrganizerType.USER
+                  widget.event.organizerType == OrganizerType.USER 
                     ? ('${widget.event.userOwner?.firstName ?? ''} ${widget.event.userOwner?.lastName ?? ''}'.trim().isEmpty ? 'Usuario' : '${widget.event.userOwner?.firstName ?? ''} ${widget.event.userOwner?.lastName ?? ''}'.trim())
                     : (widget.event.clubOwner?.name ?? 'Club'),
                   style: const TextStyle(
@@ -727,7 +696,7 @@ class _ReservationButtons extends StatelessWidget {
         reservationId: reservation.id.toString(),
       );
 
-      if (!ctx.mounted) return; // ✅ evita error si el widget se desmontó
+      if (!ctx.mounted) return; 
 
       ScaffoldMessenger.of(ctx).showSnackBar(
         SnackBar(
@@ -1040,7 +1009,7 @@ class _ParticipantStatusSection extends StatelessWidget {
     }
 
     final userStatus = participantProvider.getUserStatus(currUser!.id.toString());
-
+    
     switch (userStatus) {
       case UserStatus.unenrolled:
         return null;
@@ -1054,7 +1023,7 @@ class _ParticipantStatusSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusMessage = _getStatusMessage();
-
+    
     if (statusMessage == null) {
       return const SizedBox.shrink();
     }
@@ -1107,7 +1076,7 @@ class _ActionSection extends StatelessWidget {
 
   bool _shouldShowButtons() {
     if (currUser == null) return false;
-    if (event.status == EventStatus.FINALIZED.value ||
+    if (event.status == EventStatus.FINALIZED.value || 
         event.status == EventStatus.IN_PROGRESS.value) {
       return false;
     }
@@ -1168,7 +1137,7 @@ class _ActionSection extends StatelessWidget {
       }
 
       final userStatus = participantProvider.getUserStatus(currUser!.id.toString());
-
+      
       if (userStatus == UserStatus.unenrolled) {
         return SizedBox(
           width: double.infinity,
