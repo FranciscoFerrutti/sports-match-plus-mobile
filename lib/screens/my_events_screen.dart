@@ -3,10 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:sportsmatch_plus/providers/event_list_provider.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
+import 'package:sportsmatch_plus/widgets/my_event_card.dart';
 import 'package:sportsmatch_plus/widgets/event_card.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 import 'package:sportsmatch_plus/providers/user_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
+import 'package:sportsmatch_plus/services/reservation_service.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 
 import '../constants/route_names.dart';
@@ -39,6 +41,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
 
   // Created events state
   List<Event> _createdEvents = [];
+  Map<int, bool> _eventHasReservation = {}; // Track which events have reservations
   bool _isLoadingCreated = false;
   bool _isLoadingMoreCreated = false;
   String? _createdError;
@@ -73,7 +76,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
         await sportProvider.loadSports();
       }
 
-      if (!mounted) return; // 🔒 check
+      if (!mounted) return;
 
       final user = context.read<UserProvider>().user;
       if (user != null) {
@@ -83,11 +86,11 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
         ]);
       }
 
-      if (!mounted) return; // 🔒 check
+      if (!mounted) return;
 
       setState(() => _isInitialized = true);
     } catch (e) {
-      if (!mounted) return; // 🔒 check
+      if (!mounted) return;
       setState(() => _isInitialized = true);
     }
   }
@@ -146,11 +149,41 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
       final newEvents = result['events'] as List<Event>;
       final hasMore = result['hasMore'] ?? false;
 
+      // Load reservations for each event and sort by date (most recent first)
+      final reservationService = ReservationService();
+      final eventsWithReservations = await Future.wait(
+        newEvents.map((event) async {
+          try {
+            final reservations = await reservationService.fetchReservationsByEvent(event.id.toString());
+            return {'event': event, 'hasReservation': reservations.isNotEmpty};
+          } catch (e) {
+            return {'event': event, 'hasReservation': false};
+          }
+        }),
+      );
+
+      // Store reservation info
+      final reservationMap = <int, bool>{};
+      final eventsList = <Event>[];
+      for (var item in eventsWithReservations) {
+        final event = item['event'] as Event;
+        final hasReservation = item['hasReservation'] as bool;
+        reservationMap[event.id] = hasReservation;
+        eventsList.add(event);
+      }
+
+      // Sort by schedule date (most recent first) - reverse order
+      eventsList.sort((a, b) => b.schedule.compareTo(a.schedule));
+
       setState(() {
         if (reset) {
-          _createdEvents = newEvents;
+          _createdEvents = eventsList;
+          _eventHasReservation = reservationMap;
         } else {
-          _createdEvents.addAll(newEvents);
+          _createdEvents.addAll(eventsList);
+          _eventHasReservation.addAll(reservationMap);
+          // Re-sort the entire list
+          _createdEvents.sort((a, b) => b.schedule.compareTo(a.schedule));
         }
         _hasMoreCreated = hasMore;
         if (newEvents.isNotEmpty) _createdPage++;
@@ -196,11 +229,17 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
       final newEvents = result['events'] as List<Event>;
       final hasMore = result['hasMore'] ?? false;
 
+      // Sort by schedule date (most recent first) - reverse order
+      final sortedEvents = List<Event>.from(newEvents);
+      sortedEvents.sort((a, b) => b.schedule.compareTo(a.schedule));
+
       setState(() {
         if (reset) {
-          _participatingEvents = newEvents;
+          _participatingEvents = sortedEvents;
         } else {
-          _participatingEvents.addAll(newEvents);
+          _participatingEvents.addAll(sortedEvents);
+          // Re-sort the entire list
+          _participatingEvents.sort((a, b) => b.schedule.compareTo(a.schedule));
         }
         _hasMoreParticipating = hasMore;
         if (newEvents.isNotEmpty) _participatingPage++;
@@ -272,6 +311,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
               children: [
                 _CreatedEventsTab(
                   events: _createdEvents,
+                  eventHasReservation: _eventHasReservation,
                   isLoading: _isLoadingCreated,
                   error: _createdError,
                   hasMore: _hasMoreCreated,
@@ -286,6 +326,12 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
                     final user = context.read<UserProvider>().user;
                     if (user != null) {
                       _loadCreatedEvents(user.id, reset: true);
+                    }
+                  },
+                  onRefetchEvent: (eventId) async {
+                    final user = context.read<UserProvider>().user;
+                    if (user != null) {
+                      await _loadCreatedEvents(user.id, reset: true);
                     }
                   },
                 ),
@@ -320,33 +366,38 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
 
 class _CreatedEventsTab extends StatefulWidget {
   final List<Event> events;
+  final Map<int, bool> eventHasReservation;
   final bool isLoading;
   final String? error;
   final bool hasMore;
   final ScrollController scrollController;
   final Future<void> Function() onRefresh;
   final VoidCallback onRetry;
+  final Future<void> Function(String eventId) onRefetchEvent;
 
   const _CreatedEventsTab({
     required this.events,
+    required this.eventHasReservation,
     required this.isLoading,
     required this.error,
     required this.hasMore,
     required this.scrollController,
     required this.onRefresh,
     required this.onRetry,
+    required this.onRefetchEvent,
   });
 
   @override
   State<_CreatedEventsTab> createState() => _CreatedEventsTabState();
 }
 
-class _CreatedEventsTabState extends State<_CreatedEventsTab> {
+class _CreatedEventsTabState extends State<_CreatedEventsTab> with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
 
     // Initial loading
     if (widget.isLoading && widget.events.isEmpty) {
@@ -417,9 +468,14 @@ class _CreatedEventsTabState extends State<_CreatedEventsTab> {
           }
 
           final event = widget.events[index];
+          final hasReservation = widget.eventHasReservation[event.id] ?? false;
           return Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: EventCard(event: event),
+            child: MyEventCard(
+              event: event,
+              hasReservation: hasReservation,
+              onRefetch: () => widget.onRefetchEvent(event.id.toString()),
+            ),
           );
         },
       ),
@@ -484,12 +540,13 @@ class _ParticipatingEventsTab extends StatefulWidget {
       _ParticipatingEventsTabState();
 }
 
-class _ParticipatingEventsTabState extends State<_ParticipatingEventsTab> {
+class _ParticipatingEventsTabState extends State<_ParticipatingEventsTab> with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
 
     // Initial loading
     if (widget.isLoading && widget.events.isEmpty) {

@@ -103,5 +103,22 @@ class UserProvider with ChangeNotifier {
     }
   }
 
+  Future<bool> rateUser(String eventId, double rating, String participantId) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final success = await _userService.rateUser(eventId, rating, participantId);
+      return success;
+    } catch (e) {
+      _errorMessage = 'Error rating user';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
 
 }

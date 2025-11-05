@@ -8,16 +8,23 @@ import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/models/reservation.dart';
 import 'package:sportsmatch_plus/models/sport.dart';
 import 'package:sportsmatch_plus/models/user.dart';
+import 'package:sportsmatch_plus/models/participant.dart';
 import 'package:sportsmatch_plus/models/field.dart';
 import 'package:sportsmatch_plus/models/court_availability.dart';
 import 'package:sportsmatch_plus/constants/reservation_status.dart';
+import 'package:sportsmatch_plus/constants/event_status.dart';
+import 'package:sportsmatch_plus/constants/user_status.dart';
+import 'package:sportsmatch_plus/constants/expertise.dart';
 import 'package:sportsmatch_plus/providers/event_provider.dart';
 import 'package:sportsmatch_plus/providers/reservation_provider.dart';
+import 'package:sportsmatch_plus/providers/participant_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
 import 'package:sportsmatch_plus/providers/user_provider.dart';
 import 'package:sportsmatch_plus/providers/auth_provider.dart';
+import 'package:sportsmatch_plus/services/user_service.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
+import 'package:sportsmatch_plus/widgets/owner_participant_card.dart';
 
 class EventDetailScreen extends StatelessWidget {
   final String eventId;
@@ -38,6 +45,9 @@ class EventDetailScreen extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => ReservationProvider()..loadReservationsByEvent(eventId),
         ),
+        ChangeNotifierProvider(
+          create: (_) => ParticipantProvider(),
+        ),
       ],
       child: _EventDetailScreenContent(eventId: eventId),
     );
@@ -56,6 +66,8 @@ class _EventDetailScreenContent extends StatefulWidget {
 }
 
 class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
+  bool _actionLoading = false; // Local loading state for join/quit actions
+
   @override
   void initState() {
     super.initState();
@@ -79,18 +91,118 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
       if (userProv.user == null && authProvider.userId != 0) {
         await userProv.loadUser(authProvider.userId.toString());
       }
+      // Participants will be loaded automatically when event is available (in build method)
     } catch (e) {
       print('Error loading global data: $e');
+    }
+  }
+
+  Future<void> _handleJoinEvent() async {
+    if (mounted && !_actionLoading) {
+      setState(() {
+        _actionLoading = true;
+      });
+
+      try {
+        final participantProv = context.read<ParticipantProvider>();
+        final currUser = context.read<UserProvider>().user;
+        
+        if (currUser == null) return;
+
+        final success = await participantProv.joinEvent(
+          widget.eventId,
+          currUser.id.toString(),
+        );
+
+        // Optimistic: if success, mark user as REQUESTING immediately
+        if (success) {
+          participantProv.upsertLocalParticipant(
+            eventId: widget.eventId,
+            userId: currUser.id.toString(),
+            status: false, // requesting/pending
+            firstname: currUser.firstName,
+            lastname: currUser.lastName,
+            imageUrl: currUser.profileImageUrl,
+          );
+        }
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              success
+                  ? 'Solicitud enviada correctamente'
+                  : participantProv.errorMessage ?? 'Error al anotarse al evento',
+            ),
+            backgroundColor: success ? AppColors.success : Colors.red,
+          ),
+        );
+      } finally {
+        if (mounted) {
+          setState(() {
+            _actionLoading = false;
+          });
+        }
+      }
+    }
+  }
+
+  Future<void> _handleQuitEvent() async {
+    if (mounted && !_actionLoading) {
+      setState(() {
+        _actionLoading = true;
+      });
+
+      try {
+        final participantProv = context.read<ParticipantProvider>();
+        final currUser = context.read<UserProvider>().user;
+        
+        if (currUser == null) return;
+
+        final success = await participantProv.quitEvent(
+          widget.eventId,
+          currUser.id.toString(),
+        );
+
+        // Optimistic: if success, remove user from participants immediately
+        if (success) {
+          participantProv.removeLocalParticipant(
+            userId: currUser.id.toString(),
+          );
+        }
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              success
+                  ? 'Te has desanotado del evento'
+                  : participantProv.errorMessage ?? 'Error al desanotarse del evento',
+            ),
+            backgroundColor: success ? AppColors.success : Colors.red,
+          ),
+        );
+      } finally {
+        if (mounted) {
+          setState(() {
+            _actionLoading = false;
+          });
+        }
+      }
     }
   }
 
   Future<void> _onRefresh() async {
     final eventProv = context.read<EventProvider>();
     final resProv = context.read<ReservationProvider>();
+    final participantProv = context.read<ParticipantProvider>();
 
     await Future.wait([
       eventProv.loadEvent(widget.eventId),
       resProv.loadReservationsByEvent(widget.eventId),
+      participantProv.loadParticipants(widget.eventId),
     ]);
   }
 
@@ -145,8 +257,20 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer4<EventProvider, ReservationProvider, SportProvider, UserProvider>(
-      builder: (context, eventProv, resProv, sportProv, userProv, _) {
+    return Consumer5<EventProvider, ReservationProvider, ParticipantProvider, SportProvider, UserProvider>(
+      builder: (context, eventProv, resProv, participantProv, sportProv, userProv, _) {
+        // Load participants when event is available (only once)
+        if (eventProv.event != null && 
+            participantProv.participants.isEmpty && 
+            !participantProv.isLoading &&
+            eventProv.event!.id.toString() == widget.eventId) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (participantProv.participants.isEmpty && !participantProv.isLoading) {
+              participantProv.loadParticipants(widget.eventId);
+            }
+          });
+        }
+
         // Show loading only if event is loading
         if (eventProv.isLoading && eventProv.event == null) {
           return const Scaffold(
@@ -207,7 +331,10 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
 
         return Scaffold(
           backgroundColor: Colors.grey[100],
-          appBar: const CustomAppBar(title: "Evento", showBackButton: true),
+          appBar: const CustomAppBar(
+            title: "Evento",
+            showBackButton: true,
+          ),
           body: RefreshIndicator(
             onRefresh: _onRefresh,
             child: SingleChildScrollView(
@@ -225,10 +352,28 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
                       currUser: currUser,
                     ),
                     const SizedBox(height: 16),
+                    _ParticipantsListSection(
+                      event: event,
+                      currUser: currUser,
+                      participantProvider: participantProv,
+                      eventId: widget.eventId,
+                      displayEventStatus: event.status,
+                    ),
+                    const SizedBox(height: 16),
+                    _ParticipantStatusSection(
+                      event: event,
+                      currUser: currUser,
+                      participantProvider: participantProv,
+                    ),
+                    const SizedBox(height: 16),
                     _ActionSection(
                       event: event,
                       currUser: currUser,
                       reservations: activeReservations,
+                      participantProvider: participantProv,
+                      actionLoading: _actionLoading,
+                      onJoinEvent: _handleJoinEvent,
+                      onQuitEvent: _handleQuitEvent,
                     ),
                   ],
                 ),
@@ -241,7 +386,7 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
   }
 }
 
-class _EventHeader extends StatelessWidget {
+class _EventHeader extends StatefulWidget {
   final Event event;
   final String sportName;
 
@@ -289,6 +434,58 @@ class _EventHeader extends StatelessWidget {
   }
 
   @override
+  State<_EventHeader> createState() => _EventHeaderState();
+}
+
+class _EventHeaderState extends State<_EventHeader> {
+  User? _ownerUserFullProfile;
+  bool _isLoadingOwner = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOwnerProfile();
+  }
+
+  @override
+  void didUpdateWidget(_EventHeader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.event.id != widget.event.id || 
+        oldWidget.event.userOwner?.id != widget.event.userOwner?.id) {
+      _loadOwnerProfile();
+    }
+  }
+
+  Future<void> _loadOwnerProfile() async {
+    // Only load if it's a USER organizer and we have the owner ID
+    if (widget.event.organizerType != OrganizerType.USER || 
+        widget.event.userOwner == null) {
+      return;
+    }
+
+    setState(() {
+      _isLoadingOwner = true;
+    });
+
+    try {
+      final userService = UserService();
+      final userData = await userService.fetchUserProfile(widget.event.userOwner!.id);
+      if (mounted) {
+        setState(() {
+          _ownerUserFullProfile = User.fromJson(userData);
+          _isLoadingOwner = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingOwner = false;
+        });
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -310,9 +507,9 @@ class _EventHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  event.organizerType == OrganizerType.USER 
-                    ? ('${event.userOwner?.firstName ?? ''} ${event.userOwner?.lastName ?? ''}'.trim().isEmpty ? 'Usuario' : '${event.userOwner?.firstName ?? ''} ${event.userOwner?.lastName ?? ''}'.trim())
-                    : (event.clubOwner?.name ?? 'Club'),
+                  widget.event.organizerType == OrganizerType.USER 
+                    ? ('${widget.event.userOwner?.firstName ?? ''} ${widget.event.userOwner?.lastName ?? ''}'.trim().isEmpty ? 'Usuario' : '${widget.event.userOwner?.firstName ?? ''} ${widget.event.userOwner?.lastName ?? ''}'.trim())
+                    : (widget.event.clubOwner?.name ?? 'Club'),
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -329,18 +526,26 @@ class _EventHeader extends StatelessWidget {
                       color: Colors.amber,
                     ),
                     const SizedBox(width: 4),
-                    const Text(
-                      '0.0/5 | 0 partidos', //todo user rating/ api call user/id/rating
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
+                    _isLoadingOwner
+                        ? const SizedBox(
+                            width: 12,
+                            height: 12,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(
+                            widget.event.organizerType == OrganizerType.USER && _ownerUserFullProfile != null
+                                ? '${_ownerUserFullProfile!.ratingValue.toStringAsFixed(1)}/5 | ${_ownerUserFullProfile!.matchesCount} partidos'
+                                : '0.0/5 | 0 partidos',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  sportName,
+                  widget.sportName,
                   style: const TextStyle(
                     fontSize: 14,
                     color: AppColors.textSecondary,
@@ -349,13 +554,13 @@ class _EventHeader extends StatelessWidget {
               ],
             ),
             const Divider(height: 24),
-            _InfoRow(icon: Icons.calendar_today, label: 'Fecha', value: event.formattedDate),
+            _InfoRow(icon: Icons.calendar_today, label: 'Fecha', value: widget.event.formattedDate),
             const SizedBox(height: 8),
-            _InfoRow(icon: Icons.trending_up, label: 'Nivel', value: 'Avanzado'),
+            _InfoRow(icon: Icons.trending_up, label: 'Nivel', value: Expertise.fromNumber(widget.event.expertise).label),
             const SizedBox(height: 8),
-            _InfoRow(icon: Icons.location_on, label: 'Ubicación', value: event.location),
+            _InfoRow(icon: Icons.location_on, label: 'Ubicación', value: widget.event.location),
             const SizedBox(height: 8),
-            _InfoRow(icon: Icons.description, label: 'Descripción', value: event.description.isNotEmpty ? event.description : 'Sin descripción'),
+            _InfoRow(icon: Icons.description, label: 'Descripción', value: widget.event.description.isNotEmpty ? widget.event.description : 'Sin descripción'),
           ],
         ),
       ),
@@ -657,31 +862,262 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
+class _ParticipantsListSection extends StatelessWidget {
+  final Event event;
+  final User? currUser;
+  final ParticipantProvider participantProvider;
+  final String eventId;
+  final int displayEventStatus;
+
+  const _ParticipantsListSection({
+    required this.event,
+    required this.currUser,
+    required this.participantProvider,
+    required this.eventId,
+    required this.displayEventStatus,
+  });
+
+  bool _isOwner() {
+    if (currUser == null) return false;
+    return currUser!.id ==
+        (event.organizerType == OrganizerType.USER
+            ? event.userOwner?.id
+            : int.tryParse(event.clubOwner?.id.toString() ?? ''));
+  }
+
+  Future<void> _handleAcceptParticipant(BuildContext context, Participant participant) async {
+    final success = await participantProvider.acceptParticipant(
+      eventId,
+      participant.userId.toString(),
+    );
+
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Participante aceptado correctamente'
+              : participantProvider.errorMessage ?? 'Error al aceptar participante',
+        ),
+        backgroundColor: success ? AppColors.success : Colors.red,
+      ),
+    );
+  }
+
+  Future<void> _handleRemoveParticipant(BuildContext context, Participant participant) async {
+    final success = await participantProvider.removeParticipant(
+      eventId,
+      participant.userId.toString(),
+    );
+
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Participante eliminado correctamente'
+              : participantProvider.errorMessage ?? 'Error al eliminar participante',
+        ),
+        backgroundColor: success ? AppColors.success : Colors.red,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Only show for event owner
+    if (!_isOwner()) {
+      return const SizedBox.shrink();
+    }
+
+    // Don't show until participants have been loaded
+    if (!participantProvider.hasLoadedOnce) {
+      return const SizedBox.shrink();
+    }
+
+    final allParticipants = participantProvider.participants;
+
+    // Empty state message (only if event is not finalized)
+    if (allParticipants.isEmpty) {
+      if (event.status == EventStatus.FINALIZED.value) {
+        return const SizedBox.shrink();
+      }
+      return Card(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        elevation: 2,
+        child: const Padding(
+          padding: EdgeInsets.all(16),
+          child: Center(
+            child: Text(
+              "Aún no hay participantes",
+              style: TextStyle(
+                fontSize: 16,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Sort participants: accepted first, then pending
+    final sortedParticipants = List<Participant>.from(allParticipants)
+      ..sort((a, b) {
+        if (a.status == b.status) return 0;
+        return a.status ? -1 : 1; // true (accepted) comes first
+      });
+
+    return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 2,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              "Participantes",
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: sortedParticipants.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final participant = sortedParticipants[index];
+                return Center(
+                  child: OwnerParticipantCard(
+                    participant: participant,
+                    eventId: eventId,
+                    eventStatus: displayEventStatus,
+                    onAccept: () => _handleAcceptParticipant(context, participant),
+                    onRemove: () => _handleRemoveParticipant(context, participant),
+                    onRefetchEvent: () => participantProvider.loadParticipants(eventId),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ParticipantStatusSection extends StatelessWidget {
+  final Event event;
+  final User? currUser;
+  final ParticipantProvider participantProvider;
+
+  const _ParticipantStatusSection({
+    required this.event,
+    required this.currUser,
+    required this.participantProvider,
+  });
+
+  String? _getStatusMessage() {
+    if (currUser == null) return null;
+
+    // Check if event is finalized
+    if (event.status == EventStatus.FINALIZED.value) {
+      return 'Evento finalizado!';
+    }
+
+    final userStatus = participantProvider.getUserStatus(currUser!.id.toString());
+    
+    switch (userStatus) {
+      case UserStatus.unenrolled:
+        return null;
+      case UserStatus.requesting:
+        return 'Esperando confirmación del creador del evento';
+      case UserStatus.enrolled:
+        return 'Ya estás anotado al evento!';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final statusMessage = _getStatusMessage();
+    
+    if (statusMessage == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Text(
+        statusMessage,
+        style: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: AppColors.textPrimary,
+        ),
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+}
+
 class _ActionSection extends StatelessWidget {
   final Event event;
   final User? currUser;
   final List<Reservation> reservations;
+  final ParticipantProvider participantProvider;
+  final bool actionLoading;
+  final VoidCallback onJoinEvent;
+  final VoidCallback onQuitEvent;
 
   const _ActionSection({
     required this.event,
     required this.currUser,
     required this.reservations,
+    required this.participantProvider,
+    required this.actionLoading,
+    required this.onJoinEvent,
+    required this.onQuitEvent,
   });
+
+  bool _isOwner() {
+    if (currUser == null) return false;
+    return currUser!.id ==
+        (event.organizerType == OrganizerType.USER
+            ? event.userOwner?.id
+            : int.tryParse(event.clubOwner?.id.toString() ?? ''));
+  }
+
+  bool _allReservationsCancelled() {
+    return reservations.every((r) => r.status == ReservationStatus.cancelled);
+  }
+
+  bool _shouldShowButtons() {
+    if (currUser == null) return false;
+    if (event.status == EventStatus.FINALIZED.value || 
+        event.status == EventStatus.IN_PROGRESS.value) {
+      return false;
+    }
+    return true;
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (currUser == null) {
+    if (!_shouldShowButtons()) {
       return const SizedBox.shrink();
     }
 
-    final bool isOwner = currUser?.id ==
-        (event.organizerType == OrganizerType.USER
-            ? event.userOwner?.id
-            : event.clubOwner?.id.toString());
+    final bool isOwner = _isOwner();
     final bool hasReservation = reservations.isNotEmpty;
+    final bool allCancelled = _allReservationsCancelled();
 
-    // Only show "Buscar Canchas" button if user is owner and has no reservations
-    if (isOwner && !hasReservation) {
+    // Owner: Show "Buscar Canchas" button if no reservations or all cancelled
+    if (isOwner && (!hasReservation || allCancelled)) {
       return SizedBox(
         width: double.infinity,
         child: ElevatedButton.icon(
@@ -716,30 +1152,82 @@ class _ActionSection extends StatelessWidget {
       );
     }
 
+    // Non-owner: Show join/quit button based on user status
     if (!isOwner) {
-      return SizedBox(
-        width: double.infinity,
-        child: ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.success,
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+      // Don't show button until participants have been loaded at least once
+      if (!participantProvider.hasLoadedOnce) {
+        return const SizedBox.shrink();
+      }
+
+      final userStatus = participantProvider.getUserStatus(currUser!.id.toString());
+      
+      if (userStatus == UserStatus.unenrolled) {
+        return SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.success,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: actionLoading ? null : onJoinEvent,
+            icon: actionLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  )
+                : const Icon(Icons.person_add, color: Colors.white),
+            label: Text(
+              actionLoading ? "Anotando..." : "Anotarme",
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
             ),
           ),
-          onPressed: () {
-            // TODO: join event
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Funcionalidad próximamente')),
-            );
-          },
-          icon: const Icon(Icons.person_add),
-          label: const Text(
-            "Anotarme al Evento",
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        );
+      } else {
+        return SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: actionLoading ? null : onQuitEvent,
+            icon: actionLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  )
+                : const Icon(Icons.person_remove, color: Colors.white),
+            label: Text(
+              actionLoading ? "Desanotando..." : "Desanotarme",
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
           ),
-        ),
-      );
+        );
+      }
     }
 
     return const SizedBox.shrink();

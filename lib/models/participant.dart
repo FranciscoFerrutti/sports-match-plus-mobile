@@ -36,23 +36,49 @@ class Participant {
   });
 
   factory Participant.fromJson(Map<String, dynamic> json) {
+    // Handle both 'status' and 'participantStatus' from API
+    // participantStatus is the field name in the API response
+    final bool participantStatus = json['participantStatus'] ?? json['status'] ?? false;
+    
+    // Handle optional fields that might not be present
+    final int? participantId = json['id'] as int?;
+    final int? eventIdValue = json['eventId'] as int?;
+    final String? createdDate = json['created_at'] as String?;
+    final String? updatedDate = json['updated_at'] as String?;
+    
+    // Handle rating object structure: { "rate": 0, "count": 0 }
+    double? ratingValue;
+    if (json['rating'] != null) {
+      if (json['rating'] is Map) {
+        ratingValue = (json['rating'] as Map)['rate'] != null
+            ? double.tryParse(json['rating']['rate'].toString())
+            : null;
+      } else {
+        ratingValue = double.tryParse(json['rating'].toString());
+      }
+    }
+    
+    // Handle userId as both int and string
+    final dynamic userIdValue = json['userId'];
+    final int userIdInt = userIdValue is int 
+        ? userIdValue 
+        : (userIdValue is String ? int.tryParse(userIdValue) ?? 0 : 0);
+    
     return Participant(
-      id: json['id'] as int,
-      userId: json['userId'] as int,
-      status: json['status'] as bool,
-      eventId: json['eventId'] as int,
-      createdAt: DateTime.parse(json['created_at']),
-      updatedAt: DateTime.parse(json['updated_at']),
+      id: participantId ?? 0,
+      userId: userIdInt,
+      status: participantStatus,
+      eventId: eventIdValue ?? 0,
+      createdAt: createdDate != null ? DateTime.parse(createdDate) : DateTime.now(),
+      updatedAt: updatedDate != null ? DateTime.parse(updatedDate) : DateTime.now(),
       firstname: json['firstname'],
       lastname: json['lastname'],
       email: json['email'],
-      phoneNumber: json['phone_number'],
-      imageUrl: json['image_url'],
-      rating: (json['rating'] != null)
-          ? double.tryParse(json['rating'].toString())
-          : null,
+      phoneNumber: json['phoneNumber'] ?? json['phone_number'],
+      imageUrl: json['imageUrl'] ?? json['image_url'],
+      rating: ratingValue,
       count: json['count'] as int?,
-      isRated: json['is_rated'] as bool?,
+      isRated: json['isRated'] ?? json['is_rated'] as bool?,
     );
   }
 

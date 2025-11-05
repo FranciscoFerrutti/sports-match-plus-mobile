@@ -117,16 +117,22 @@ class User {
         birthDate.isNotEmpty;
   }
 
-  double get ratingValue { // TODO: Check
+  double get ratingValue {
     if (rating.isEmpty || rating['rate'] == null) return 0.0;
     return (rating['rate'] as num).toDouble();
   }
 
+  int get matchesCount {
+    if (rating.isEmpty || rating['count'] == null) return 0;
+    return (rating['count'] as num).toInt();
+  }
+
   String get experienceLevel {
-    if (matchesPlayed == 0) return 'Nuevo';
-    if (matchesPlayed < 5) return 'Principiante';
-    if (matchesPlayed < 20) return 'Intermedio';
-    if (matchesPlayed < 50) return 'Avanzado';
+    final count = matchesCount;
+    if (count == 0) return 'Nuevo';
+    if (count < 5) return 'Principiante';
+    if (count < 20) return 'Intermedio';
+    if (count < 50) return 'Avanzado';
     return 'Experto';
   }
 
@@ -166,7 +172,7 @@ class User {
 
   static User fromJson(Map<String, dynamic> json) {
     return User(
-      id:  json['id'].toString() as String ?? '',
+      id: json['id']?.toString() ?? '',
       firstName: json['firstName'] ?? '',
       lastName: json['lastName'] ?? '',
       email: json['email'] ?? '',
@@ -176,7 +182,9 @@ class User {
       rating: (json['rating'] != null && json['rating'] is Map)
           ? Map<String, dynamic>.from(json['rating'])
           : {'rate': 0.0, 'count': 0},
-      matchesPlayed: json['matchesPlayed'] ?? 0,
+      matchesPlayed: (json['rating'] != null && json['rating'] is Map)
+          ? (json['rating']['count'] as num?)?.toInt() ?? 0
+          : json['matchesPlayed'] ?? 0,
       sports: List<int>.from(json['sports'] ?? []),
       locations: List<String>.from(json['locations'] ?? []),
       profileImageUrl: json['profileImageUrl'],

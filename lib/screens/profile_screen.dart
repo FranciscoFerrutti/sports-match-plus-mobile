@@ -177,7 +177,6 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 🔹 Encabezado del perfil (actualizado)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(24),
@@ -223,7 +222,7 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${user.matchesPlayed} partidos',
+                          '${user.matchesCount} partidos',
                           style: const TextStyle(color: Colors.white70, fontSize: 14),
                         ),
                         const SizedBox(height: 4),
@@ -262,7 +261,7 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
             const Divider(thickness: 2, color: AppColors.divider),
             const SizedBox(height: 16),
 
-            _buildDataRow(Icons.location_on, user.country),
+            _buildDataRow(Icons.location_on, "Argentina"),
             const SizedBox(height: 12),
             _buildDataRow(Icons.phone, user.phoneNumber),
             const SizedBox(height: 12),
