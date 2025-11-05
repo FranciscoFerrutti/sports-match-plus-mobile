@@ -8,12 +8,23 @@ import 'package:sportsmatch_plus/models/reservation.dart';
 
 class ReservationService {
   static final ReservationService _instance = ReservationService._internal();
-  factory ReservationService() => _instance;
-  ReservationService._internal();
+  factory ReservationService({http.Client? httpClient, SecureStore? secureStore}) {
+    if (httpClient != null) {
+      _instance._httpClient = httpClient;
+    }
+    if (secureStore != null) {
+      _instance._secureStore = secureStore;
+    }
+    return _instance;
+  }
+  ReservationService._internal()
+      : _httpClient = http.Client(),
+        _secureStore = SecureStore();
 
   final Logger _logger = Logger('ReservationService');
-  final String? _apiUrl = dotenv.env[EnvKeys.API_URL_KEY];
-  final SecureStore _secureStore = SecureStore();
+  String? get _apiUrl => dotenv.env[EnvKeys.API_URL_KEY];
+  SecureStore _secureStore;
+  http.Client _httpClient;
 
   Future<String?> _getToken() async {
     final token = await _secureStore.getToken();
@@ -36,7 +47,13 @@ class ReservationService {
       return null;
     }
 
-    final url = Uri.parse('$_apiUrl$endpoint');
+    final apiUrl = _apiUrl;
+    if (apiUrl == null) {
+      _logger.severe('API_URL not found in environment');
+      return null;
+    }
+
+    final url = Uri.parse('$apiUrl$endpoint');
     final request = http.Request(method, url)
       ..headers.addAll({
         'C-api-key': token,
@@ -49,8 +66,13 @@ class ReservationService {
       request.body = jsonEncode(body);
     }
 
-    final streamed = await request.send();
-    return await http.Response.fromStream(streamed);
+    try {
+      final streamed = await _httpClient.send(request);
+      return await http.Response.fromStream(streamed);
+    } catch (error, stackTrace) {
+      _logger.severe('Network error during $method $endpoint', error, stackTrace);
+      return null;
+    }
   }
 
   /// Crear una nueva reserva

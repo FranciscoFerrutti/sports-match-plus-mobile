@@ -10,11 +10,22 @@ import 'package:mime/mime.dart';
 class UserService {
   final Logger _logger = Logger('UserService');
   static final UserService _instance = UserService._internal();
-  factory UserService() => _instance;
-  UserService._internal();
+  factory UserService({http.Client? httpClient, SecureStore? secureStore}) {
+    if (httpClient != null) {
+      _instance._httpClient = httpClient;
+    }
+    if (secureStore != null) {
+      _instance._secureStore = secureStore;
+    }
+    return _instance;
+  }
+  UserService._internal()
+      : _httpClient = http.Client(),
+        _secureStore = SecureStore();
 
-  final String? _apiUrl = dotenv.env[EnvKeys.API_URL_KEY];
-  final SecureStore _secureStore = SecureStore();
+  String? get _apiUrl => dotenv.env[EnvKeys.API_URL_KEY];
+  SecureStore _secureStore;
+  http.Client _httpClient;
 
   Future<bool> uploadUserImage(String userId, File imageFile) async {
     try {
@@ -25,8 +36,13 @@ class UserService {
       final mimeType = lookupMimeType(imageFile.path) ?? 'image/jpeg';
 
       // Paso 1: pedir presigned URL al backend
-      final urlResponse = await http.put(
-        Uri.parse('$_apiUrl/users/$userId/image'),
+      final apiUrl = _apiUrl;
+      if (apiUrl == null) {
+        throw Exception('API_URL no configurada');
+      }
+
+      final urlResponse = await _httpClient.put(
+        Uri.parse('$apiUrl/users/$userId/image'),
         headers: {
           'Content-Type': mimeType,
           'c-api-key': token,
@@ -45,7 +61,7 @@ class UserService {
 
       // Paso 2: subir la imagen directamente a S3
       final bytes = await imageFile.readAsBytes();
-      final uploadResponse = await http.put(
+      final uploadResponse = await _httpClient.put(
         Uri.parse(presignedUrl),
         body: bytes,
         headers: {'Content-Type': mimeType},
@@ -71,8 +87,13 @@ class UserService {
         throw Exception('No authentication token found');
       }
 
-      final response = await http.get(
-        Uri.parse('$_apiUrl/users/$userId'),
+      final apiUrl = _apiUrl;
+      if (apiUrl == null) {
+        throw Exception('API_URL no configurada');
+      }
+
+      final response = await _httpClient.get(
+        Uri.parse('$apiUrl/users/$userId'),
         headers: {
           'Content-Type': 'application/json',
           'c-api-key': token,
@@ -97,8 +118,13 @@ class UserService {
         throw Exception('No authentication token found');
       }
 
-      final response = await http.put(
-        Uri.parse('$_apiUrl/users/$userId'),
+      final apiUrl = _apiUrl;
+      if (apiUrl == null) {
+        throw Exception('API_URL no configurada');
+      }
+
+      final response = await _httpClient.put(
+        Uri.parse('$apiUrl/users/$userId'),
         headers: {
           'Content-Type': 'application/json',
           'c-api-key': token,
@@ -125,8 +151,13 @@ class UserService {
         throw Exception('No authentication token found');
       }
 
-      final response = await http.put(
-        Uri.parse('$_apiUrl/users/$userId'),
+      final apiUrl = _apiUrl;
+      if (apiUrl == null) {
+        throw Exception('API_URL no configurada');
+      }
+
+      final response = await _httpClient.put(
+        Uri.parse('$apiUrl/users/$userId'),
         headers: {
           'Content-Type': 'application/json',
           'c-api-key': token,
@@ -151,8 +182,13 @@ class UserService {
       if (token == null) throw Exception('No authentication token found');
 
       // Paso 1: pedir presigned GET URL al backend
-      final urlResponse = await http.get(
-        Uri.parse('$_apiUrl/users/$userId/image'),
+      final apiUrl = _apiUrl;
+      if (apiUrl == null) {
+        throw Exception('API_URL no configurada');
+      }
+
+      final urlResponse = await _httpClient.get(
+        Uri.parse('$apiUrl/users/$userId/image'),
         headers: {
           'Content-Type': 'application/json',
           'c-api-key': token,
@@ -169,7 +205,7 @@ class UserService {
       if (presignedUrl == null) throw Exception('presignedGetUrl missing in response');
 
       // Paso 2: descargar la imagen desde S3
-      final imageResponse = await http.get(Uri.parse(presignedUrl));
+      final imageResponse = await _httpClient.get(Uri.parse(presignedUrl));
       if (imageResponse.statusCode == 200) {
         final base64Image = base64Encode(imageResponse.bodyBytes);
         return base64Image;
@@ -192,8 +228,13 @@ class UserService {
         throw Exception('No authentication token found');
       }
 
-      final response = await http.post(
-        Uri.parse('$_apiUrl/users/$participantId/rating'),
+      final apiUrl = _apiUrl;
+      if (apiUrl == null) {
+        throw Exception('API_URL no configurada');
+      }
+
+      final response = await _httpClient.post(
+        Uri.parse('$apiUrl/users/$participantId/rating'),
         headers: {
           'Content-Type': 'application/json',
           'c-api-key': token,

@@ -8,10 +8,16 @@ import 'package:logging/logging.dart';
 class AuthService {
   final Logger _logger = Logger('AuthService');
   static final AuthService _instance = AuthService._internal();
-  factory AuthService() => _instance;
-  AuthService._internal();
+  factory AuthService({http.Client? httpClient}) {
+    if (httpClient != null) {
+      _instance._httpClient = httpClient;
+    }
+    return _instance;
+  }
+  AuthService._internal() : _httpClient = http.Client();
 
-  final String? _apiUrl = dotenv.env[EnvKeys.API_URL_KEY];
+  String? get _apiUrl => dotenv.env[EnvKeys.API_URL_KEY];
+  http.Client _httpClient;
 
   String _getBasicToken(String email, String password) {
     final credentials = '$email:$password';
@@ -34,7 +40,7 @@ class AuthService {
     try {
       _logger.info('API URL: $apiUrl');
 
-      final response = await http.get(
+      final response = await _httpClient.get(
         url,
         headers: {
           'c-basic-auth': _getBasicToken(email, password),
@@ -96,12 +102,21 @@ class AuthService {
   }
 
   Future<Map<String, dynamic>> register(Map<String, dynamic> data) async {
-    final url = Uri.parse('$_apiUrl/auth');
+    final apiUrl = _apiUrl;
+    if (apiUrl == null) {
+      _logger.severe('API_URL not found in environment for registration');
+      return {
+        'status': 500,
+        'message': 'API_URL no configurada',
+      };
+    }
+
+    final url = Uri.parse('$apiUrl/auth');
     _logger.info('Registering user with data: $data');
     _logger.info('API URL: $_apiUrl');
 
     try {
-      final response = await http.post(
+      final response = await _httpClient.post(
         url,
         headers: {
           'Content-Type': 'application/json',

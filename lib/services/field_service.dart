@@ -9,10 +9,16 @@ import 'package:sportsmatch_plus/models/court_availability.dart';
 class FieldService {
   final Logger _logger = Logger('FieldService');
   static final FieldService _instance = FieldService._internal();
-  factory FieldService() => _instance;
-  FieldService._internal();
+  factory FieldService({http.Client? httpClient}) {
+    if (httpClient != null) {
+      _instance._httpClient = httpClient;
+    }
+    return _instance;
+  }
+  FieldService._internal() : _httpClient = http.Client();
 
-  final String? _apiUrl = dotenv.env[EnvKeys.API_URL_KEY];
+  String? get _apiUrl => dotenv.env[EnvKeys.API_URL_KEY];
+  http.Client _httpClient;
 
   // 🔧 Función para convertir fecha al formato correcto
   String _formatDateForAPI(String date) {
@@ -39,14 +45,15 @@ class FieldService {
     String? sport,
   }) async {
 
-    if (_apiUrl == null) {
+    final apiUrl = _apiUrl;
+    if (apiUrl == null) {
       throw Exception('API URL no configurada en .env');
     }
 
     try {
       // Fetch all fields
-      final fieldsRes = await http.get(
-        Uri.parse('$_apiUrl/fields'),
+      final fieldsRes = await _httpClient.get(
+        Uri.parse('$apiUrl/fields'),
         headers: {
           'Content-Type': 'application/json',
         },
@@ -85,8 +92,8 @@ class FieldService {
           };
 
           final query = Uri(queryParameters: params).query;
-          final availabilityUrl = '$_apiUrl/fields/${field.id}/availability?$query';
-          final availRes = await http.get(
+          final availabilityUrl = '$apiUrl/fields/${field.id}/availability?$query';
+          final availRes = await _httpClient.get(
             Uri.parse(availabilityUrl),
             headers: {
               'Content-Type': 'application/json',
@@ -136,8 +143,13 @@ class FieldService {
 
   Future<Field> getField(int fieldId) async {
     try {
-      final response = await http.get(
-        Uri.parse('$_apiUrl/fields/$fieldId'),
+    final apiUrl = _apiUrl;
+    if (apiUrl == null) {
+      throw Exception('API URL no configurada en .env');
+    }
+
+    final response = await _httpClient.get(
+        Uri.parse('$apiUrl/fields/$fieldId'),
         headers: {
           'Content-Type': 'application/json',
         },
@@ -176,7 +188,8 @@ class FieldService {
     required int fieldId,
     required String date,
   }) async {
-    if (_apiUrl == null) {
+    final apiUrl = _apiUrl;
+    if (apiUrl == null) {
       throw Exception('API URL no configurada en .env');
     }
 
@@ -186,10 +199,10 @@ class FieldService {
       'endDate': formattedDate,
     };
     final query = Uri(queryParameters: params).query;
-    final availabilityUrl = '$_apiUrl/fields/$fieldId/availability?$query';
+    final availabilityUrl = '$apiUrl/fields/$fieldId/availability?$query';
 
 
-    final availRes = await http.get(
+    final availRes = await _httpClient.get(
       Uri.parse(availabilityUrl),
       headers: {
         'Content-Type': 'application/json',

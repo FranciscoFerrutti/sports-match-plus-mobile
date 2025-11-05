@@ -9,12 +9,23 @@ import 'package:sportsmatch_plus/stores/secure_store.dart';
 
 class SportService {
   static final SportService _instance = SportService._internal();
-  factory SportService() => _instance;
-  SportService._internal();
+  factory SportService({http.Client? httpClient, SecureStore? secureStore}) {
+    if (httpClient != null) {
+      _instance._httpClient = httpClient;
+    }
+    if (secureStore != null) {
+      _instance._secureStore = secureStore;
+    }
+    return _instance;
+  }
+  SportService._internal()
+      : _httpClient = http.Client(),
+        _secureStore = SecureStore();
 
   final Logger _logger = Logger('SportService');
-  final String? _apiUrl = dotenv.env[EnvKeys.API_URL_KEY];
-  final SecureStore _secureStore = SecureStore();
+  String? get _apiUrl => dotenv.env[EnvKeys.API_URL_KEY];
+  SecureStore _secureStore;
+  http.Client _httpClient;
 
   Future<String?> _getToken() async {
     final token = await _secureStore.getToken();
@@ -32,25 +43,36 @@ class SportService {
       return [];
     }
 
-    final url = Uri.parse('$_apiUrl/sports');
-    final response = await http.get(
-      url,
-      headers: {
-        'C-api-key': token,
-        'Content-Type': 'application/json',
-      },
-    );
-
-    if (response.statusCode != 200) {
-      _logger.severe('Error fetching sports: ${response.statusCode}');
+    final apiUrl = _apiUrl;
+    if (apiUrl == null) {
+      _logger.severe('API_URL not found in environment');
       return [];
     }
 
+    final url = Uri.parse('$apiUrl/sports');
     try {
-      final List<dynamic> data = jsonDecode(response.body);
-      return data.map((item) => Sport(id: item['id'], name: item['name'])).toList();
-    } catch (e) {
-      _logger.severe('Error parsing sports data: $e');
+      final response = await _httpClient.get(
+        url,
+        headers: {
+          'C-api-key': token,
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode != 200) {
+        _logger.severe('Error fetching sports: ${response.statusCode}');
+        return [];
+      }
+
+      try {
+        final List<dynamic> data = jsonDecode(response.body);
+        return data.map((item) => Sport(id: item['id'], name: item['name'])).toList();
+      } catch (e) {
+        _logger.severe('Error parsing sports data: $e');
+        return [];
+      }
+    } catch (error, stackTrace) {
+      _logger.severe('Network error fetching sports', error, stackTrace);
       return [];
     }
   }

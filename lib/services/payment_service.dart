@@ -7,12 +7,23 @@ import 'package:sportsmatch_plus/stores/secure_store.dart';
 
 class PaymentService {
   static final PaymentService _instance = PaymentService._internal();
-  factory PaymentService() => _instance;
-  PaymentService._internal();
+  factory PaymentService({http.Client? httpClient, SecureStore? secureStore}) {
+    if (httpClient != null) {
+      _instance._httpClient = httpClient;
+    }
+    if (secureStore != null) {
+      _instance._secureStore = secureStore;
+    }
+    return _instance;
+  }
+  PaymentService._internal()
+      : _httpClient = http.Client(),
+        _secureStore = SecureStore();
 
   final Logger _logger = Logger('PaymentService');
-  final String? _apiUrl = dotenv.env[EnvKeys.API_URL_KEY];
-  final SecureStore _secureStore = SecureStore();
+  String? get _apiUrl => dotenv.env[EnvKeys.API_URL_KEY];
+  SecureStore _secureStore;
+  http.Client _httpClient;
 
   Future<String?> _getToken() async {
     final token = await _secureStore.getToken();
@@ -30,23 +41,52 @@ class PaymentService {
       return null;
     }
 
-    final url = Uri.parse('$_apiUrl/payments');
-    final response = await http.post(
-      url,
-      headers: {'C-api-key': token, 'Content-Type': 'application/json'},
-      body: jsonEncode(<String, String>{'reservationId': reservationId})
-    );
-
-    if (response.statusCode != 200) {
-      _logger.severe('Error creating payment: ${response.statusCode}');
+    final apiUrl = _apiUrl;
+    if (apiUrl == null) {
+      _logger.severe('API_URL not found in environment');
       return null;
     }
 
+    final url = Uri.parse('$apiUrl/payments');
     try {
-      final dynamic data = jsonDecode(response.body);
-      return Uri.parse(data['init_point']);
-    } catch (e) {
-      _logger.severe('Error parsing sports data: $e');
+      final response = await _httpClient.post(
+        url,
+        headers: {'C-api-key': token, 'Content-Type': 'application/json'},
+        body: jsonEncode(<String, String>{'reservationId': reservationId}),
+      );
+
+      if (response.statusCode != 200) {
+        _logger.severe('Error creating payment: ${response.statusCode}');
+        return null;
+      }
+
+      try {
+        final dynamic data = jsonDecode(response.body);
+        if (data is! Map || data['init_point'] is! String) {
+          _logger.severe('init_point missing in payment response');
+          return null;
+        }
+
+        final initPoint = data['init_point'] as String;
+        final uri = Uri.tryParse(initPoint);
+        final isValid = uri != null &&
+            uri.hasScheme &&
+            uri.host.isNotEmpty &&
+            (uri.scheme == 'https' || uri.scheme == 'http');
+
+        if (!isValid) {
+          _logger.severe('Invalid init_point URI: $initPoint');
+          return null;
+        }
+
+
+        return uri;
+      } catch (e, stackTrace) {
+        _logger.severe('Error parsing payment response JSON', e, stackTrace);
+        return null;
+      }
+    } catch (error, stackTrace) {
+      _logger.severe('Network error creating payment', error, stackTrace);
       return null;
     }
   }

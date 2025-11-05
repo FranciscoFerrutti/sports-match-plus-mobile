@@ -9,12 +9,23 @@ import 'package:sportsmatch_plus/stores/secure_store.dart';
 
 class ParticipantService {
   static final ParticipantService _instance = ParticipantService._internal();
-  factory ParticipantService() => _instance;
-  ParticipantService._internal();
+  factory ParticipantService({http.Client? httpClient, SecureStore? secureStore}) {
+    if (httpClient != null) {
+      _instance._httpClient = httpClient;
+    }
+    if (secureStore != null) {
+      _instance._secureStore = secureStore;
+    }
+    return _instance;
+  }
+  ParticipantService._internal()
+      : _httpClient = http.Client(),
+        _secureStore = SecureStore();
 
   final Logger _logger = Logger('ParticipantService');
-  final String? _apiUrl = dotenv.env[EnvKeys.API_URL_KEY];
-  final SecureStore _secureStore = SecureStore();
+  String? get _apiUrl => dotenv.env[EnvKeys.API_URL_KEY];
+  SecureStore _secureStore;
+  http.Client _httpClient;
 
   Future<String?> _getToken() async {
     final token = await _secureStore.getToken();
@@ -37,7 +48,13 @@ class ParticipantService {
       return null;
     }
 
-    final url = Uri.parse('$_apiUrl$endpoint');
+    final apiUrl = _apiUrl;
+    if (apiUrl == null) {
+      _logger.severe('API_URL not found in environment');
+      return null;
+    }
+
+    final url = Uri.parse('$apiUrl$endpoint');
     final request = http.Request(method, url)
       ..headers.addAll({
         'C-api-key': token,
@@ -46,8 +63,13 @@ class ParticipantService {
       })
       ..body = body != null ? jsonEncode(body) : '';
 
-    final streamed = await request.send();
-    return await http.Response.fromStream(streamed);
+    try {
+      final streamed = await _httpClient.send(request);
+      return await http.Response.fromStream(streamed);
+    } catch (error, stackTrace) {
+      _logger.severe('Network error during $method $endpoint', error, stackTrace);
+      return null;
+    }
   }
 
   /// Join a new event as a participant (creates a pending participation request)

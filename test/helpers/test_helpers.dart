@@ -5,6 +5,12 @@ import 'package:mocktail/mocktail.dart';
 /// Helper class to mock HTTP responses
 class MockHttpClient extends Mock implements http.Client {}
 
+void registerHttpFallbacks() {
+  registerFallbackValue(Uri.parse('https://fallback.test'));
+  registerFallbackValue(http.Request('GET', Uri.parse('https://fallback.test')));
+  registerFallbackValue(<String, String>{});
+}
+
 /// Helper function to create a successful HTTP response
 http.Response createSuccessResponse(
   String body, {

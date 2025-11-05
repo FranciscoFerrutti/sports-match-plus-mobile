@@ -14,15 +14,23 @@ class MockSecureStore extends Mock implements SecureStore {}
 void main() {
   late ClubService clubService;
   late MockSecureStore mockSecureStore;
+  late MockHttpClient mockHttpClient;
 
   setUpAll(() async {
     dotenv.testLoad(fileInput: 'API_URL=https://test-api.com');
-    registerFallbackValue(Uri.parse('https://test-api.com'));
+    registerHttpFallbacks();
   });
 
-  setUp(() {
+  setUp(() async {
+    dotenv.testLoad(fileInput: 'API_URL=https://test-api.com');
     mockSecureStore = MockSecureStore();
-    clubService = ClubService();
+    mockHttpClient = MockHttpClient();
+    clubService = ClubService(
+      httpClient: mockHttpClient,
+      secureStore: mockSecureStore,
+    );
+
+    when(() => mockSecureStore.getToken()).thenAnswer((_) async => 'token');
   });
 
   group('ClubService', () {
@@ -42,38 +50,87 @@ void main() {
           'events': [],
         };
 
-        // Note: Service uses singleton and direct http calls, so mocking is complex
-        // This test documents expected behavior
+        when(() => mockHttpClient.send(any())).thenAnswer(
+          (_) => createStreamedResponse(jsonEncode(clubJson)),
+        );
+
+        final result = await clubService.fetchClubById(clubId);
+
+        expect(result, isNotNull);
+        expect(result, isA<Club>());
+        expect(result!.id, clubId);
+        expect(result.name, equals('Test Club'));
+
+        final request = verify(() => mockHttpClient.send(captureAny())).captured.single as http.Request;
+        expect(request.method, equals('GET'));
+        expect(request.url, Uri.parse('https://test-api.com/clubs?clubId=$clubId'));
+        expect(request.headers['C-api-key'], equals('token'));
       });
 
       test('should return null when token is missing', () async {
-        // Test authentication failure
         const clubId = 1;
-        // Expected: null return
+        when(() => mockSecureStore.getToken()).thenAnswer((_) async => null);
+
+        final result = await clubService.fetchClubById(clubId);
+
+        expect(result, isNull);
+        verifyNever(() => mockHttpClient.send(any()));
       });
 
       test('should return null when response status is 400 or higher', () async {
-        // Test error status codes
         const clubId = 1;
-        // Expected: null return
+
+        when(() => mockHttpClient.send(any())).thenAnswer(
+          (_) => createStreamedResponse(
+            jsonEncode({'error': 'not found'}),
+            statusCode: 404,
+          ),
+        );
+
+        final result = await clubService.fetchClubById(clubId);
+
+        expect(result, isNull);
       });
 
       test('should return null when JSON parsing fails', () async {
-        // Test invalid JSON response
         const clubId = 1;
-        // Expected: null return
+
+        when(() => mockHttpClient.send(any())).thenAnswer(
+          (_) => createStreamedResponse('invalid-json'),
+        );
+
+        final result = await clubService.fetchClubById(clubId);
+
+        expect(result, isNull);
       });
 
       test('should return null when club data is missing required fields', () async {
-        // Test malformed club data
         const clubId = 1;
-        // Expected: null return
+        final clubJson = {
+          'id': clubId,
+          'name': 'Test Club',
+          'email': 'club@example.com',
+          'created_at': '2023-01-01T00:00:00Z',
+          'updated_at': '2023-01-01T00:00:00Z',
+        };
+
+        when(() => mockHttpClient.send(any())).thenAnswer(
+          (_) => createStreamedResponse(jsonEncode(clubJson)),
+        );
+
+        final result = await clubService.fetchClubById(clubId);
+
+        expect(result, isNull);
       });
 
       test('should handle network errors gracefully', () async {
-        // Test network exception
         const clubId = 1;
-        // Expected: null return
+
+        when(() => mockHttpClient.send(any())).thenThrow(Exception('network error'));
+
+        final result = await clubService.fetchClubById(clubId);
+
+        expect(result, isNull);
       });
     });
 
@@ -101,32 +158,65 @@ void main() {
             'events': [],
           },
         ];
-        // Expected: List of Club objects
+
+        when(() => mockHttpClient.send(any())).thenAnswer(
+          (_) => createStreamedResponse(jsonEncode(clubsJson)),
+        );
+
+        final result = await clubService.fetchClubs();
+
+        expect(result, hasLength(2));
+        expect(result.first.name, equals('Club 1'));
+        expect(result.last.name, equals('Club 2'));
       });
 
       test('should return empty list when token is missing', () async {
-        // Test authentication failure
-        // Expected: empty list
+        when(() => mockSecureStore.getToken()).thenAnswer((_) async => null);
+
+        final result = await clubService.fetchClubs();
+
+        expect(result, isEmpty);
+        verifyNever(() => mockHttpClient.send(any()));
       });
 
       test('should return empty list when response status is 400 or higher', () async {
-        // Test error status codes
-        // Expected: empty list
+        when(() => mockHttpClient.send(any())).thenAnswer(
+          (_) => createStreamedResponse('[]', statusCode: 500),
+        );
+
+        final result = await clubService.fetchClubs();
+
+        expect(result, isEmpty);
       });
 
       test('should return empty list when JSON parsing fails', () async {
-        // Test invalid JSON response
-        // Expected: empty list
+        when(() => mockHttpClient.send(any())).thenAnswer(
+          (_) => createStreamedResponse('invalid-json'),
+        );
+
+        final result = await clubService.fetchClubs();
+
+        expect(result, isEmpty);
       });
 
       test('should return empty list when response is not a list', () async {
-        // Test unexpected response format
-        // Expected: empty list
+        when(() => mockHttpClient.send(any())).thenAnswer(
+          (_) => createStreamedResponse(jsonEncode({'items': 'not-a-list'})),
+        );
+
+        final result = await clubService.fetchClubs();
+
+        expect(result, isEmpty);
       });
 
       test('should handle empty response gracefully', () async {
-        // Test empty response
-        // Expected: empty list
+        when(() => mockHttpClient.send(any())).thenAnswer(
+          (_) => createStreamedResponse(jsonEncode([])),
+        );
+
+        final result = await clubService.fetchClubs();
+
+        expect(result, isEmpty);
       });
     });
 
@@ -145,33 +235,71 @@ void main() {
             'events': [],
           },
         ];
-        // Expected: List of Club objects
+
+        when(() => mockHttpClient.send(any())).thenAnswer(
+          (_) => createStreamedResponse(jsonEncode(clubsJson)),
+        );
+
+        final result = await clubService.fetchNearClubs(location);
+
+        expect(result, hasLength(1));
+        expect(result.first.name, equals('Nearby Club'));
       });
 
       test('should include radius parameter when provided', () async {
         const location = 'Palermo';
         const radius = 5;
-        // Expected: radius parameter in query string
+
+        when(() => mockHttpClient.send(any())).thenAnswer(
+          (_) => createStreamedResponse(jsonEncode([])),
+        );
+
+        await clubService.fetchNearClubs(location, radius: radius);
+
+        final request = verify(() => mockHttpClient.send(captureAny())).captured.single as http.Request;
+        expect(request.url.queryParameters['location'], equals(location));
+        expect(request.url.queryParameters['radius'], equals(radius.toString()));
       });
 
       test('should return empty list when token is missing', () async {
         const location = 'Palermo';
-        // Expected: empty list
+        when(() => mockSecureStore.getToken()).thenAnswer((_) async => null);
+
+        final result = await clubService.fetchNearClubs(location);
+
+        expect(result, isEmpty);
+        verifyNever(() => mockHttpClient.send(any()));
       });
 
       test('should return empty list when response status is 400 or higher', () async {
         const location = 'Palermo';
-        // Expected: empty list
+        when(() => mockHttpClient.send(any())).thenAnswer(
+          (_) => createStreamedResponse('[]', statusCode: 400),
+        );
+
+        final result = await clubService.fetchNearClubs(location);
+
+        expect(result, isEmpty);
       });
 
       test('should return empty list when JSON parsing fails', () async {
         const location = 'Palermo';
-        // Expected: empty list
+        when(() => mockHttpClient.send(any())).thenAnswer(
+          (_) => createStreamedResponse('invalid-json'),
+        );
+
+        final result = await clubService.fetchNearClubs(location);
+
+        expect(result, isEmpty);
       });
 
       test('should handle network errors gracefully', () async {
         const location = 'Palermo';
-        // Expected: empty list
+        when(() => mockHttpClient.send(any())).thenThrow(Exception('network error'));
+
+        final result = await clubService.fetchNearClubs(location);
+
+        expect(result, isEmpty);
       });
     });
   });

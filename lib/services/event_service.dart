@@ -9,12 +9,23 @@ import 'package:sportsmatch_plus/stores/secure_store.dart';
 
 class EventService {
   static final EventService _instance = EventService._internal();
-  factory EventService() => _instance;
-  EventService._internal();
+  factory EventService({http.Client? httpClient, SecureStore? secureStore}) {
+    if (httpClient != null) {
+      _instance._httpClient = httpClient;
+    }
+    if (secureStore != null) {
+      _instance._secureStore = secureStore;
+    }
+    return _instance;
+  }
+  EventService._internal()
+      : _httpClient = http.Client(),
+        _secureStore = SecureStore();
 
   final Logger _logger = Logger('EventService');
-  final String? _apiUrl = dotenv.env[EnvKeys.API_URL_KEY];
-  final SecureStore _secureStore = SecureStore();
+  String? get _apiUrl => dotenv.env[EnvKeys.API_URL_KEY];
+  SecureStore _secureStore;
+  http.Client _httpClient;
 
   Future<String?> _getToken() async {
     final token = await _secureStore.getToken();
@@ -36,8 +47,14 @@ class EventService {
       return null;
     }
 
-    final url = Uri.parse('$_apiUrl$endpoint');
-    final response = http.Request(method, url)
+    final apiUrl = _apiUrl;
+    if (apiUrl == null) {
+      _logger.severe('API_URL not found in environment');
+      return null;
+    }
+
+    final url = Uri.parse('$apiUrl$endpoint');
+    final request = http.Request(method, url)
       ..headers.addAll({
         'C-api-key': token,
         'Content-Type': 'application/json',
@@ -45,8 +62,13 @@ class EventService {
       })
       ..body = body != null ? jsonEncode(body) : '';
 
-    final streamed = await response.send();
-    return await http.Response.fromStream(streamed);
+    try {
+      final streamed = await _httpClient.send(request);
+      return await http.Response.fromStream(streamed);
+    } catch (error, stackTrace) {
+      _logger.severe('Network error during $method $endpoint', error, stackTrace);
+      return null;
+    }
   }
 
   // Future<List<Event>> fetchEvents(String userId, {String? queryString}) async {
@@ -83,8 +105,9 @@ class EventService {
       dynamic json;
       try {
         json = jsonDecode(response.body);
-      } catch (e) {
-        throw Exception('Invalid JSON response');
+      } catch (e, stackTrace) {
+        _logger.severe('Invalid JSON response while fetching events', e, stackTrace);
+        return [];
       }
 
       List<dynamic> itemsList = [];
@@ -129,8 +152,9 @@ class EventService {
       }
 
       return events;
-    } catch (e) {
-      throw Exception('Failed to decode events data: $e');
+    } catch (e, stackTrace) {
+      _logger.severe('Failed to decode events data', e, stackTrace);
+      return [];
     }
   }
 
@@ -230,27 +254,38 @@ class EventService {
       _logger.severe('Token not found, cannot authenticate request');
       return false;
     }
-    final url = Uri.parse('$_apiUrl/events/$eventId');
-    final response = await http.patch(
-      url,
-      headers: {
-        'C-api-key': token,
-        'c-api-key': token,
-        'Content-Type': 'application/json',
-        'x-auth-type': 'user',
-      },
-      body: jsonEncode({
-        'schedule': schedule,
-        if (description != null) 'description': description,
-        if (duration != null) 'duration': duration,
-      }),
-    );
+    final apiUrl = _apiUrl;
+    if (apiUrl == null) {
+      _logger.severe('API_URL not found in environment');
+      return false;
+    }
 
-    if (response.statusCode == 200) {
-      _logger.info('✅ Event updated successfully');
-      return true;
-    } else {
-      _logger.severe('❌ Error updating event: ${response.statusCode}');
+    final url = Uri.parse('$apiUrl/events/$eventId');
+    try {
+      final response = await _httpClient.patch(
+        url,
+        headers: {
+          'C-api-key': token,
+          'c-api-key': token,
+          'Content-Type': 'application/json',
+          'x-auth-type': 'user',
+        },
+        body: jsonEncode({
+          'schedule': schedule,
+          if (description != null) 'description': description,
+          if (duration != null) 'duration': duration,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        _logger.info('✅ Event updated successfully');
+        return true;
+      } else {
+        _logger.severe('❌ Error updating event: ${response.statusCode}');
+        return false;
+      }
+    } catch (error, stackTrace) {
+      _logger.severe('❌ Network error updating event', error, stackTrace);
       return false;
     }
   }
