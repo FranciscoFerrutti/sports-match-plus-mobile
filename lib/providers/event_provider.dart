@@ -94,14 +94,15 @@ class EventProvider with ChangeNotifier {
         description: description,
         duration: duration,
       );
-      
+
       if (success) {
-        // Recargar el evento específico si está cargado
         if (_event != null && _event!.id == eventId) {
           await loadEvent(eventId.toString());
         }
+      } else {
+        _errorMessage = 'Error actualizando evento';
       }
-      
+
       return success;
     } catch (e) {
       _errorMessage = 'Error actualizando evento: $e';
