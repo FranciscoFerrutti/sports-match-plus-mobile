@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sportsmatch_plus/constants/route_names.dart';
@@ -245,6 +247,47 @@ class _EventHeader extends StatelessWidget {
 
   const _EventHeader({required this.event, required this.sportName});
 
+  Widget buildAvatar(Event event, BuildContext rootContext) {
+    if (event.organizerType != OrganizerType.USER) {
+      return const Icon(Icons.person, size: 30, color: Colors.grey);
+    }
+
+    final user = event.userOwner!;
+    final futureImage = rootContext.read<UserProvider>().fetchUserImage(user.id);
+
+    return FutureBuilder<String?>(
+      future: futureImage,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const CircleAvatar(
+            radius: 30,
+            backgroundColor: Colors.grey,
+            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+          );
+        }
+
+        final base64Image = snapshot.data;
+        if (base64Image != null && base64Image.isNotEmpty) {
+          try {
+            final bytes = base64Decode(base64Image);
+            return ClipOval(
+              child: Image.memory(
+                bytes,
+                width: 60,
+                height: 60,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) =>
+                const Icon(Icons.person, size: 30, color: Colors.grey),
+              ),
+            );
+          } catch (_) {}
+        }
+
+        return const Icon(Icons.person, size: 30, color: Colors.grey);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -262,15 +305,8 @@ class _EventHeader extends StatelessWidget {
                 Container(
                   width: 60,
                   height: 60,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.person,
-                    size: 30,
-                    color: Colors.grey,
-                  ),
+                  decoration: const BoxDecoration(shape: BoxShape.circle),
+                  child: buildAvatar(event, context),
                 ),
                 const SizedBox(height: 16),
                 Text(

@@ -7,6 +7,15 @@ class FilterProvider with ChangeNotifier {
   String? _timeSlot;
   bool _showOnlyClubs = false;
 
+  void clear() {
+    _location = null;
+    _level = null;
+    _date = null;
+    _timeSlot = null;
+    _showOnlyClubs = false;
+    notifyListeners();
+  }
+
   Map<String, dynamic> get selectedFilters => {
     'location': _location,
     'level': _level,

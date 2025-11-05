@@ -13,6 +13,13 @@ class EventProvider with ChangeNotifier {
   String? get errorMessage => _errorMessage;
   Event? get event => _event;
 
+  void clear() {
+    _event = null;
+    _errorMessage = null;
+    _isLoading = false;
+    notifyListeners();
+  }
+
   Future<void> loadEvent(String eventId) async {
     _isLoading = true;
     _errorMessage = null;

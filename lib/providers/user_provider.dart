@@ -17,6 +17,14 @@ class UserProvider with ChangeNotifier {
   User? get user => _user;
   String? get userImageBase64 => _userImageBase64;
 
+  void clear() {
+    _user = null;
+    _userImageBase64 = null;
+    _errorMessage = null;
+    _isLoading = false;
+    notifyListeners();
+  }
+
   Future<void> loadUserImage(String userId) async {
     try {
       final imageData = await _userService.fetchUserImage(userId);
@@ -26,6 +34,16 @@ class UserProvider with ChangeNotifier {
       _errorMessage = 'Error loading user image';
       notifyListeners();
     }
+  }
+
+  Future<String?> fetchUserImage(String userId) async {
+    try {
+      final imageData = await _userService.fetchUserImage(userId);
+      return imageData;
+    } catch (e) {
+      _errorMessage = 'Error loading user image';
+    }
+    return null;
   }
 
   Future<void> loadUser(String userId) async {
