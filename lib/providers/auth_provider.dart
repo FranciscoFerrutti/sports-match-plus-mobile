@@ -22,6 +22,14 @@ class AuthProvider with ChangeNotifier {
     _loadAuthData();
   }
 
+  void clear() {
+    _userId = 0;
+    _token = null;
+    _errorMessage = null;
+    _isLoading = false;
+    notifyListeners();
+  }
+
   Future<void> _loadAuthData() async {
     _isLoading = true;
     notifyListeners();
@@ -95,11 +103,8 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  Future<void> logout() async {
+  Future<void> logout(BuildContext context) async {
     _isLoading = true;
-
-    _userId = 0;
-    _token = null;
 
     // Clear SecureStore
     await _secureStore.clear();

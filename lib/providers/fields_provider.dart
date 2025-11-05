@@ -22,6 +22,14 @@ class FieldsProvider with ChangeNotifier {
   List<Field> get availableFields => List.unmodifiable(_availableFields);
   bool get hasLoaded => _hasLoaded;
 
+  void clear() {
+    _isLoading = false;
+    _errorMessage = null;
+    _availableFields = [];
+    _hasLoaded = false;
+    notifyListeners();
+  }
+
   Future<void> loadAvailableFields({
     required String date,
     required String time,

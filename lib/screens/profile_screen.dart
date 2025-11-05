@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:sportsmatch_plus/constants/route_names.dart';
+import 'package:sportsmatch_plus/main.dart';
 import 'package:sportsmatch_plus/providers/auth_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
 import 'package:sportsmatch_plus/providers/user_provider.dart';
@@ -79,10 +80,10 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
             child: const Text('Cancelar'),
           ),
           ElevatedButton(
-            onPressed: () {
-              Navigator.of(context).pop(); // cerrar el diálogo
-              context.read<AuthProvider>().logout();
-              context.goNamed(RouteNames.login);
+            onPressed: () async {
+              Navigator.of(context).pop();
+              await context.read<AuthProvider>().logout(context);
+              RestartWidget.restartApp(context);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,

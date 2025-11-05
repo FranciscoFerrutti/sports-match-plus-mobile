@@ -14,6 +14,14 @@ class ReservationProvider with ChangeNotifier {
   String? get errorMessage => _errorMessage;
   List<Reservation> get reservations => _reservations;
 
+  void clear() {
+    _isLoading = false;
+    _errorMessage = null;
+    _reservations = [];
+    _disposed = false;
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _disposed = true;

@@ -17,6 +17,14 @@ class UserProvider with ChangeNotifier {
   User? get user => _user;
   String? get userImageBase64 => _userImageBase64;
 
+  void clear() {
+    _user = null;
+    _userImageBase64 = null;
+    _errorMessage = null;
+    _isLoading = false;
+    notifyListeners();
+  }
+
   Future<void> loadUserImage(String userId) async {
     try {
       final imageData = await _userService.fetchUserImage(userId);
