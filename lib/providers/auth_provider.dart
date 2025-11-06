@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/services/auth_service.dart';
 import 'package:sportsmatch_plus/stores/secure_store.dart';
 
+/// Provides authentication state and actions for the app.
+///
+/// - Persists and restores credentials using SecureStore.
+/// - Wraps sign up, login, and logout flows using AuthService.
+/// - Exposes reactive flags via ChangeNotifier so UI can react to
+///   loading, errors, and authenticated state changes.
 class AuthProvider with ChangeNotifier {
   final AuthService _authService;
   final SecureStore _secureStore;
@@ -26,6 +32,7 @@ class AuthProvider with ChangeNotifier {
     _loadAuthData();
   }
 
+  /// Resets local auth state and notifies listeners.
   void clear() {
     _userId = 0;
     _token = null;
@@ -34,6 +41,8 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  /// Loads persisted token and user id from secure storage.
+  /// Updates [isLoading], [_token], and [_userId] accordingly.
   Future<void> _loadAuthData() async {
     _isLoading = true;
     notifyListeners();
@@ -58,6 +67,9 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
+  /// Registers a new user with the provided [data].
+  /// Returns `{ 'success': true }` on success or
+  /// `{ 'success': false, 'internalStatus': ..., 'message': ... }` on failure.
   Future<Map<String, dynamic>> register(Map<String, dynamic> data) async {
     _isLoading = true;
     _errorMessage = null;
@@ -81,6 +93,9 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
+  /// Logs in with [email] and [password].
+  /// On success persists credentials and returns true; otherwise sets
+  /// [errorMessage] and returns false.
   Future<bool> login(String email, String password) async {
     _isLoading = true;
     _errorMessage = null;
@@ -107,6 +122,7 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
+  /// Logs out by clearing secure storage and resetting local state.
   Future<void> logout(BuildContext context) async {
     _isLoading = true;
 
@@ -119,6 +135,7 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  /// Maps backend error codes to user-friendly messages.
   String? _parseError(String? error) {
     switch (error) {
       case 'EMAIL_NOT_FOUND':

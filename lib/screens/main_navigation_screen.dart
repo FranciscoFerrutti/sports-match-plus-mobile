@@ -4,6 +4,7 @@ import 'package:sportsmatch_plus/screens/home_screen.dart';
 import 'package:sportsmatch_plus/screens/my_events_screen.dart';
 import 'package:sportsmatch_plus/screens/profile_screen.dart';
 
+/// Shell screen providing bottom navigation and a PageView for the main tabs.
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
 
@@ -27,6 +28,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     super.dispose();
   }
 
+  /// Jumps to the selected tab and syncs the PageView.
   void _onBottomNavTap(int index) {
     setState(() {
       _currentIndex = index;
@@ -38,6 +40,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     );
   }
 
+  /// Keeps the bottom navigation in sync with page swipes.
   void _onPageChanged(int index) {
     setState(() {
       _currentIndex = index;

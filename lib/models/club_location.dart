@@ -1,3 +1,4 @@
+/// Geographic and address information for a club.
 class ClubLocation {
   final int id;
   final int clubId;
@@ -9,6 +10,7 @@ class ClubLocation {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Creates a [ClubLocation] instance.
   ClubLocation({
     required this.id,
     required this.clubId,
@@ -21,6 +23,7 @@ class ClubLocation {
     required this.updatedAt,
   });
 
+  /// Creates a [ClubLocation] from a JSON map.
   factory ClubLocation.fromJson(Map<String, dynamic> json) {
     return ClubLocation(
       id: json['id'] as int,
@@ -35,6 +38,7 @@ class ClubLocation {
     );
   }
 
+  /// Serializes this location to a JSON map.
   Map<String, dynamic> toJson() {
     return {
       'id': id,

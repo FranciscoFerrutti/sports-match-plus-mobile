@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 import '../models/user.dart';
 import '../theme/app_colors.dart';
 
+/// Profile avatar with optional existing image and in-place edit (gallery picker).
+/// Emits the selected [File] and whether it was updated via [onImageSelected].
 class ProfilePicture extends StatefulWidget {
   final User user;
   final String? base64Image;
@@ -33,6 +35,7 @@ class _ProfilePictureState extends State<ProfilePicture> {
     _loadInitialImage();
   }
 
+  /// Decodes the initial base64 image if provided.
   void _loadInitialImage() {
     if (widget.base64Image != null && widget.base64Image!.isNotEmpty) {
       try {
@@ -43,6 +46,7 @@ class _ProfilePictureState extends State<ProfilePicture> {
     }
   }
 
+  /// Opens the gallery and updates the avatar with the picked image.
   Future<void> _pickImage() async {
     final ImagePicker picker = ImagePicker();
     final XFile? image = await picker.pickImage(source: ImageSource.gallery);
@@ -57,6 +61,7 @@ class _ProfilePictureState extends State<ProfilePicture> {
     }
   }
 
+  /// Builds a circular avatar with an edit button overlay.
   @override
   Widget build(BuildContext context) {
     final user = widget.user;

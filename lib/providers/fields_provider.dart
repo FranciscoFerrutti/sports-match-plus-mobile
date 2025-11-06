@@ -7,6 +7,10 @@ import '../models/club.dart';
 import '../services/field_service.dart';
 import '../services/club_service.dart';
 
+/// Loads available fields for a given date/time and enriches them with club data.
+///
+/// Coordinates [FieldService] and [ClubService] to produce a list of
+/// available [Field]s and exposes reactive state via [ChangeNotifier].
 class FieldsProvider with ChangeNotifier {
   final Logger _logger = Logger('FieldsProvider');
   final FieldService _fieldService;
@@ -28,6 +32,7 @@ class FieldsProvider with ChangeNotifier {
   List<Field> get availableFields => List.unmodifiable(_availableFields);
   bool get hasLoaded => _hasLoaded;
 
+  /// Resets provider state and notifies listeners.
   void clear() {
     _isLoading = false;
     _errorMessage = null;
@@ -36,6 +41,12 @@ class FieldsProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  /// Loads available fields for the provided filters.
+  ///
+  /// Required: [date] (YYYY-MM-DD) and [time] (HH:mm).
+  /// Optional: [durationMinutes], [location], [sport].
+  ///
+  /// Populates [availableFields] and toggles [isLoading]/[errorMessage].
   Future<void> loadAvailableFields({
     required String date,
     required String time,
@@ -90,6 +101,7 @@ class FieldsProvider with ChangeNotifier {
     }
   }
 
+  /// Clears current available fields and related flags.
   void clearFields() {
     _availableFields = [];
     _errorMessage = null;

@@ -12,6 +12,8 @@ import 'package:provider/provider.dart';
 import 'package:logging/logging.dart';
 import 'package:intl/intl.dart';
 
+/// User registration screen that collects basic profile fields and
+/// creates an account via [AuthProvider].
 class RegisterScreen extends StatelessWidget {
   const RegisterScreen({super.key});
 
@@ -39,6 +41,8 @@ class _RegisterFormState extends State<_RegisterForm> {
 
   bool _isLoading = false;
 
+  /// Validates inputs and calls [AuthProvider.register].
+  /// Shows a success snackbar and navigates to login on completion.
   void _handleRegister() async {
     _logger.info('Intentando registrar usuario: $_email');
     if (_formKey.currentState!.validate()) {
@@ -92,6 +96,7 @@ class _RegisterFormState extends State<_RegisterForm> {
   }
 
 
+  /// Non-empty, min length validator for first name.
   String? _firstNameValidator(String? value) {
     if (value == null || value.isEmpty) {
       return 'Por favor ingresa tu nombre';
@@ -104,6 +109,7 @@ class _RegisterFormState extends State<_RegisterForm> {
     return null;
   }
 
+  /// Non-empty, min length validator for last name.
   String? _lastNameValidator(String? value) {
     if (value == null || value.isEmpty) {
       return 'Por favor ingresa tu apellido';
@@ -116,6 +122,7 @@ class _RegisterFormState extends State<_RegisterForm> {
     return null;
   }
 
+  /// Basic email format validator.
   String? _emailValidator(String? value) {
     if (value == null || value.isEmpty) {
       return 'Por favor ingresa tu email';
@@ -126,6 +133,7 @@ class _RegisterFormState extends State<_RegisterForm> {
     return null;
   }
 
+  /// Ensures a birthdate is selected.
   String? _birthdateValidator(DateTime? value) {
     if (value == null) {
       return 'Ingrese una fecha';
@@ -134,6 +142,7 @@ class _RegisterFormState extends State<_RegisterForm> {
     return null;
   }
 
+  /// Non-empty phone number validator.
   String? _phoneValidator(String? value) {
     if (value == null || value.isEmpty) {
       return 'Por favor ingresa tu número de teléfono';
@@ -141,6 +150,7 @@ class _RegisterFormState extends State<_RegisterForm> {
     return null;
   }
 
+  /// Strong password validator with length, case, digit and symbol checks.
   String? _passwordValidator(String? value) {
     if (value == null || value.isEmpty) {
       return 'Por favor ingresa una contraseña';
@@ -170,6 +180,7 @@ class _RegisterFormState extends State<_RegisterForm> {
     return null;
   }
 
+  /// Ensures confirmation matches the previously entered password.
   String? _confirmPasswordValidator(String? value) {
     if (value == null || value.isEmpty) {
       return 'Por favor confirma tu contraseña';

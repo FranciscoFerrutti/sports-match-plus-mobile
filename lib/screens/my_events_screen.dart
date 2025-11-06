@@ -13,7 +13,7 @@ import 'package:sportsmatch_plus/models/event.dart';
 
 import '../constants/route_names.dart';
 
-// Pantalla completa (para navegación directa)
+/// Top-level screen showing the user's created and participating events.
 class MyEventsScreen extends StatelessWidget {
   const MyEventsScreen({super.key});
 
@@ -23,7 +23,7 @@ class MyEventsScreen extends StatelessWidget {
   }
 }
 
-// Contenido para usar en PageView (sin bottom navigation)
+/// Content portion for [MyEventsScreen] used inside the PageView.
 class MyEventsScreenContent extends StatefulWidget {
   const MyEventsScreenContent({super.key});
 
@@ -69,6 +69,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     });
   }
 
+  /// Ensures sports are loaded, then fetches created and participating events.
   Future<void> _initializeData() async {
     try {
       final sportProvider = context.read<SportProvider>();
@@ -96,6 +97,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
   }
 
 
+  /// Infinite scroll handler for the Created tab.
   void _onCreatedScroll() {
     if (_createdScrollController.position.pixels >=
         _createdScrollController.position.maxScrollExtent * 0.85) {
@@ -108,6 +110,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     }
   }
 
+  /// Infinite scroll handler for the Participating tab.
   void _onParticipatingScroll() {
     if (_participatingScrollController.position.pixels >=
         _participatingScrollController.position.maxScrollExtent * 0.85) {
@@ -122,6 +125,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     }
   }
 
+  /// Loads events created by the user with pagination and reservation lookup.
   Future<void> _loadCreatedEvents(String userId, {required bool reset}) async {
     if (_isLoadingCreated || _isLoadingMoreCreated) return;
 
@@ -200,6 +204,7 @@ class _MyEventsScreenContentState extends State<MyEventsScreenContent>
     }
   }
 
+  /// Loads events where the user participates with pagination.
   Future<void> _loadParticipatingEvents(String userId,
       {required bool reset}) async {
     if (_isLoadingParticipating || _isLoadingMoreParticipating) return;

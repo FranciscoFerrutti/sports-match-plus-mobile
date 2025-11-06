@@ -6,6 +6,7 @@ import 'package:sportsmatch_plus/constants/env_keys.dart';
 import 'package:sportsmatch_plus/stores/secure_store.dart';
 import 'package:sportsmatch_plus/models/reservation.dart';
 
+/// Service for creating, listing, and canceling reservations.
 class ReservationService {
   static final ReservationService _instance = ReservationService._internal();
   factory ReservationService({http.Client? httpClient, SecureStore? secureStore}) {
@@ -26,6 +27,7 @@ class ReservationService {
   SecureStore _secureStore;
   http.Client _httpClient;
 
+  /// Retrieves the auth token from secure storage.
   Future<String?> _getToken() async {
     final token = await _secureStore.getToken();
     if (token == null || token.isEmpty) {
@@ -35,6 +37,8 @@ class ReservationService {
     return token;
   }
 
+  /// Sends an authenticated request to `[API_URL][endpoint]`.
+  /// Returns a response or null on configuration/network issues.
   Future<http.Response?> _authenticatedFetch(
       String endpoint, {
         String method = 'GET',
@@ -75,7 +79,7 @@ class ReservationService {
     }
   }
 
-  /// Crear una nueva reserva
+  /// Creates a new reservation for [eventId] using [fieldId] and [slotIds].
   Future<bool> createReservation({
     required int eventId,
     required int fieldId,
@@ -99,7 +103,7 @@ class ReservationService {
     return true;
   }
 
-  /// Obtener reservas de un evento
+  /// Fetches reservations for a given [eventId]. Returns empty list on error.
   Future<List<Reservation>> fetchReservationsByEvent(String eventId) async {
     final endpoint = '/reservations/event/$eventId';
     final response = await _authenticatedFetch(endpoint);
@@ -132,7 +136,7 @@ class ReservationService {
     }
   }
 
-  /// Cancelar una reserva
+  /// Cancels a reservation by [reservationId]. Returns true on success.
   Future<bool> cancelReservation(String reservationId) async {
     final endpoint = '/reservations/$reservationId';
 

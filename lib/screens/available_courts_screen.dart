@@ -10,6 +10,7 @@ import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 import 'package:go_router/go_router.dart';
 
+/// Lists available courts for given event criteria and lets the user book one.
 class AvailableCourtsScreen extends StatefulWidget {
   final Map<String, dynamic>? eventData;
 
@@ -73,6 +74,7 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
     );
   }
 
+  /// Triggers initial load of available fields when not already loaded.
   void _initializeProvider(FieldsProvider provider) {
     if (!provider.isLoading && !provider.hasLoaded && provider.errorMessage == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -87,6 +89,7 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
     }
   }
 
+  /// Clears and retries loading available fields.
   void _retryLoad(FieldsProvider provider) {
     provider.clearFields();
     provider.loadAvailableFields(
@@ -98,7 +101,7 @@ class _AvailableCourtsScreenState extends State<AvailableCourtsScreen> {
     );
   }
 
-  /// Crea la reserva utilizando el ReservationProvider
+  /// Creates a reservation for the selected slot using [ReservationProvider].
   Future<void> _bookCourt(
       BuildContext ctx,
       Field field,

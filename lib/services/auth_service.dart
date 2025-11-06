@@ -5,6 +5,10 @@ import 'package:sportsmatch_plus/constants/env_keys.dart';
 import 'package:sportsmatch_plus/models/user.dart';
 import 'package:logging/logging.dart';
 
+/// Handles authentication API calls such as login and registration.
+///
+/// Uses `http.Client` and environment `API_URL` to communicate with the backend.
+/// Exposes helpers to log in (returns token and user) and register.
 class AuthService {
   final Logger _logger = Logger('AuthService');
   static final AuthService _instance = AuthService._internal();
@@ -19,11 +23,17 @@ class AuthService {
   String? get _apiUrl => dotenv.env[EnvKeys.API_URL_KEY];
   http.Client _httpClient;
 
+  /// Builds a Basic-like token from [email] and [password] used by the backend.
   String _getBasicToken(String email, String password) {
     final credentials = '$email:$password';
     return base64Encode(utf8.encode(credentials));
   }
 
+  /// Attempts to authenticate a user.
+  ///
+  /// Returns a map on success: `{ 'success': true, 'token': String, 'user': Map }`.
+  /// Returns `{ 'success': false, 'error': String }` on failure.
+  /// Logs relevant info and handles missing env or network errors gracefully.
   Future<Map<String, dynamic>> login(String email, String password) async {
     _logger.info('Attempting to log in with email: $email');
 
@@ -101,6 +111,10 @@ class AuthService {
     }
   }
 
+  /// Registers a new user with the provided [data].
+  ///
+  /// Returns `{ 'ok': true }` on success (201 Created) or a map with
+  /// `status`, optional `internalStatus`, and `message` when the request fails.
   Future<Map<String, dynamic>> register(Map<String, dynamic> data) async {
     final apiUrl = _apiUrl;
     if (apiUrl == null) {

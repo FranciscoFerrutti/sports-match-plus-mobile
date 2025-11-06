@@ -13,6 +13,8 @@ import 'package:sportsmatch_plus/widgets/custom_dropdown.dart';
 import 'package:sportsmatch_plus/widgets/number_chip.dart';
 import 'package:sportsmatch_plus/widgets/duration_chip.dart';
 
+/// Form to create a new event, optionally proceeding to search courts
+/// for reservation after creation.
 class NewEventScreen extends StatefulWidget {
   const NewEventScreen({super.key});
 
@@ -49,6 +51,7 @@ class _NewEventScreenState extends State<NewEventScreen> {
   // -----------------------------
   // Time slots generation
   // -----------------------------
+  /// Generates half-hour time slots for the custom picker.
   List<String> _generateTimeSlots() {
     final slots = <String>[];
     for (int hour = 0; hour < 24; hour++) {
@@ -64,6 +67,7 @@ class _NewEventScreenState extends State<NewEventScreen> {
   // -----------------------------
   // Validation
   // -----------------------------
+  /// Validates required form fields (sport, level, location, date, time, desc).
   bool _validateForm() {
     if (_selectedSport == null) {
       _showErrorMessage('Por favor selecciona un deporte');
@@ -92,12 +96,14 @@ class _NewEventScreenState extends State<NewEventScreen> {
     return true;
   }
 
+  /// Shows a red snackbar with the provided [message].
   void _showErrorMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), backgroundColor: Colors.red),
     );
   }
 
+  /// Maps expertise label to backend integer value.
   int _expertiseLabelToValue(String label) {
     switch (label.toLowerCase()) {
       case 'principiante':
@@ -113,6 +119,7 @@ class _NewEventScreenState extends State<NewEventScreen> {
     }
   }
 
+  /// Builds a DateTime from dd/MM/yyyy and HH:mm strings.
   DateTime buildSchedule(String dateStr, String timeStr) {
     // dateStr: "13/10/2025"
     // timeStr: "11:00"
@@ -135,6 +142,7 @@ class _NewEventScreenState extends State<NewEventScreen> {
   // -----------------------------
   // Event creation
   // -----------------------------
+  /// Creates an event without booking a court and shows a success dialog.
   Future<void> _createEventWithoutCourt(BuildContext rootContext) async {
     if (!_validateForm()) return;
 
@@ -187,6 +195,7 @@ class _NewEventScreenState extends State<NewEventScreen> {
     }
   }
 
+  /// Creates the event then navigates to AvailableCourtsScreen to pick a court.
   Future<void> _searchCourts() async {
     if (!_validateForm()) return;
 
@@ -270,6 +279,7 @@ class _NewEventScreenState extends State<NewEventScreen> {
   // -----------------------------
   // Dialogs
   // -----------------------------
+  /// Dialog shown on successful event creation.
   void _showSuccessDialog({
     required BuildContext rootContext,
     required String title,
@@ -307,6 +317,7 @@ class _NewEventScreenState extends State<NewEventScreen> {
     );
   }
 
+  /// Prompts the user for a custom number of missing players.
   void _pickMissingPlayersNumberDialog() {
     final numberController = TextEditingController();
 
@@ -352,6 +363,7 @@ class _NewEventScreenState extends State<NewEventScreen> {
   }
 
   // 🔧 Custom time picker with 30-minute intervals
+  /// Custom time picker using the generated 30-minute intervals.
   Future<void> _showTimeSlotPicker() async {
     final timeSlots = _generateTimeSlots();
 

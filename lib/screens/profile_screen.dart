@@ -12,7 +12,7 @@ import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/empty_state.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
-// Pantalla completa (para navegación directa)
+/// Top-level profile screen entry for direct navigation.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
@@ -22,7 +22,7 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
-// Contenido para usar en PageView
+/// Profile screen content used within PageView.
 class ProfileScreenContent extends StatefulWidget {
   const ProfileScreenContent({super.key});
 
@@ -32,6 +32,7 @@ class ProfileScreenContent extends StatefulWidget {
 
 class _ProfileScreenContentState extends State<ProfileScreenContent> {
 
+  /// Shows actions like edit profile and logout in a bottom sheet.
   void _showProfileMenu(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -68,6 +69,7 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
     );
   }
 
+  /// Asks for confirmation and logs out on accept.
   void _showLogoutDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -104,6 +106,7 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
     });
   }
 
+  /// Ensures the user is authenticated and loads their profile.
   Future<void> _init() async {
     final authProvider = context.read<AuthProvider>();
 
@@ -129,6 +132,7 @@ class _ProfileScreenContentState extends State<ProfileScreenContent> {
     ),
   );
 
+  /// Renders user's image from base64 when available, with initials fallback.
   Widget _buildUserImage(String? base64Image, String initials) {
     if (base64Image != null && base64Image.isNotEmpty) {
       try {

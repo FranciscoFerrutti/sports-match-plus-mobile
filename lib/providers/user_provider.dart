@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/models/user.dart';
 import 'package:sportsmatch_plus/services/user_service.dart';
 
+/// Provides user profile and image loading/updating operations.
+/// Wraps [UserService] and exposes loading/error state.
 class UserProvider with ChangeNotifier {
   final UserService _userService;
 
@@ -20,6 +22,7 @@ class UserProvider with ChangeNotifier {
   User? get user => _user;
   String? get userImageBase64 => _userImageBase64;
 
+  /// Clears cached user and image, resets flags, and notifies listeners.
   void clear() {
     _user = null;
     _userImageBase64 = null;
@@ -28,6 +31,7 @@ class UserProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  /// Loads the user image for [userId] and stores it as base64.
   Future<void> loadUserImage(String userId) async {
     try {
       final imageData = await _userService.fetchUserImage(userId);
@@ -39,6 +43,8 @@ class UserProvider with ChangeNotifier {
     }
   }
 
+  /// Fetches the user image for [userId] and returns it as base64.
+  /// Does not modify provider state beyond setting [errorMessage] on failure.
   Future<String?> fetchUserImage(String userId) async {
     try {
       final imageData = await _userService.fetchUserImage(userId);
@@ -49,6 +55,7 @@ class UserProvider with ChangeNotifier {
     return null;
   }
 
+  /// Loads the user profile (and image) for [userId].
   Future<void> loadUser(String userId) async {
     _isLoading = true;
     _errorMessage = null;
@@ -67,6 +74,8 @@ class UserProvider with ChangeNotifier {
     }
   }
 
+  /// Uploads and updates the user's profile image.
+  /// Returns true on success.
   Future<bool> updateUserImage(String userId, File imageFile) async {
     _isLoading = true;
     _errorMessage = null;
@@ -86,6 +95,7 @@ class UserProvider with ChangeNotifier {
 
   // now the update profile method
 
+  /// Updates the user's profile with [userData] and reloads the user on success.
   Future<bool> updateUserProfile(String userId, Map<String, dynamic> userData) async {
     _isLoading = true;
     _errorMessage = null;
@@ -106,6 +116,8 @@ class UserProvider with ChangeNotifier {
     }
   }
 
+  /// Rates a participant [participantId] in [eventId] with a [rating].
+  /// Returns true on success.
   Future<bool> rateUser(String eventId, double rating, String participantId) async {
     _isLoading = true;
     _errorMessage = null;

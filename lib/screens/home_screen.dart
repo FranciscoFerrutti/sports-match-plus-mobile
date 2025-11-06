@@ -15,7 +15,7 @@ import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/models/user.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
-// Pantalla completa (para navegación directa desde login)
+/// Top-level home screen entry point (for direct navigation from login).
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -25,7 +25,7 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-// Contenido para usar en PageView (sin Scaffold)
+/// Home screen content used inside a PageView (without its own Scaffold).
 class HomeScreenContent extends StatefulWidget {
   const HomeScreenContent({super.key});
 
@@ -64,6 +64,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     super.dispose();
   }
 
+  /// Ensures sports and current user are loaded, then fetches events.
   Future<void> _initializeData() async {
     try {
       final sportProvider = context.read<SportProvider>();
@@ -96,6 +97,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
   }
 
 
+  /// Triggers pagination when reaching 85% of the list scroll extent.
   void _onScroll() {
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent * 0.85) {
@@ -105,7 +107,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     }
   }
 
-  /// Sort events based on user preferences (sports and locations)
+  /// Sorts events based on user preferences (sports and locations).
   List<Event> _sortEventsByUserPreferences(List<Event> events, User? currentUser) {
     if (currentUser == null) {
       return events;
@@ -127,6 +129,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     return sortedEvents;
   }
 
+  /// Fetches near events with pagination, sorting by user preferences.
   Future<void> _loadEvents({required bool reset}) async {
     if (_isLoading || _isLoadingMore) return;
 
@@ -209,6 +212,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     }
   }
 
+  /// Builds the query string from active filters and optional paging.
   String _buildQueryString(Map<String, dynamic> filters, {int? page, int? limit}) {
     final params = <String, String>{};
 
@@ -244,6 +248,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
         .join('&');
   }
 
+  /// Applies the sport filter selection to the loaded events list.
   void _applySportFilter() {
     if (_selectedSportFilter == null) {
       _filteredEvents = _events;

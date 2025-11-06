@@ -3,6 +3,7 @@ import 'package:logging/logging.dart';
 import 'package:sportsmatch_plus/models/field.dart';
 import 'package:sportsmatch_plus/services/field_service.dart';
 
+/// Loads a single [Field] by id and exposes it with loading/error state.
 class SingleFieldProvider with ChangeNotifier {
   final Logger _logger = Logger('SingleFieldProvider');
   final FieldService _fieldService;
@@ -20,6 +21,7 @@ class SingleFieldProvider with ChangeNotifier {
   Field? get field => _field;
   bool get hasLoaded => _hasLoaded;
 
+  /// Loads field details for the given [fieldId].
   Future<void> loadField(int fieldId) async {
     _logger.info('Fetching field with id $fieldId');
 

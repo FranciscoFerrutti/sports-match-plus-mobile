@@ -8,6 +8,8 @@ import 'package:sportsmatch_plus/providers/event_owner_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
+/// Card variant for events owned by the current user, optionally showing
+/// reservation info and supporting refetch after navigating back.
 class MyEventCard extends StatelessWidget {
   final Event event;
   final bool hasReservation;
@@ -20,6 +22,7 @@ class MyEventCard extends StatelessWidget {
     this.onRefetch,
   });
 
+  /// Provides [EventOwnerProvider] and renders the card once owner is resolved.
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
@@ -40,6 +43,7 @@ class MyEventCard extends StatelessWidget {
     );
   }
 
+  /// Internal builder for the card body.
   Widget _buildCard(BuildContext context, EventOwnerProvider ownerProvider) {
     final organizerName = ownerProvider.getOwnerName();
 
@@ -216,6 +220,7 @@ class MyEventCard extends StatelessWidget {
     );
   }
 
+  /// Small colored chip used for sport/level labels.
   Widget _buildChip({required String label, required Color color}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -234,6 +239,7 @@ class MyEventCard extends StatelessWidget {
     );
   }
 
+  /// Maps a level label to a representative color.
   Color _getLevelColor(String level) {
     switch (level.toLowerCase()) {
       case 'principiante':

@@ -5,6 +5,7 @@ import 'package:logging/logging.dart';
 import 'package:sportsmatch_plus/constants/env_keys.dart';
 import 'package:sportsmatch_plus/stores/secure_store.dart';
 
+/// Service for creating payments and returning the `init_point` URI.
 class PaymentService {
   static final PaymentService _instance = PaymentService._internal();
   factory PaymentService({http.Client? httpClient, SecureStore? secureStore}) {
@@ -25,6 +26,7 @@ class PaymentService {
   SecureStore _secureStore;
   http.Client _httpClient;
 
+  /// Retrieves the auth token from secure storage.
   Future<String?> _getToken() async {
     final token = await _secureStore.getToken();
     if (token == null || token.isEmpty) {
@@ -34,6 +36,8 @@ class PaymentService {
     return token;
   }
 
+  /// Creates a payment for a [reservationId].
+  /// Returns a validated `init_point` [Uri] or null on error.
   Future<Uri?> createPayment(String reservationId) async {
     final token = await _getToken();
     if (token == null) {

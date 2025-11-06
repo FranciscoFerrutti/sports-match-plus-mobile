@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/services/event_service.dart';
 
+/// Provides event list loading with filtering and pagination helpers.
+///
+/// Wraps [EventService] to retrieve different event collections and
+/// exposes loading/error state via [ChangeNotifier].
 class EventListProvider with ChangeNotifier {
   final EventService _eventService;
 
@@ -17,6 +21,8 @@ class EventListProvider with ChangeNotifier {
   String? get errorMessage => _errorMessage;
   List<Event> get events => List.unmodifiable(_events);
 
+  /// Loads events using an optional [queryString] for filtering/sorting.
+  /// Returns a copy of the loaded events list.
   Future<List<Event>> loadEvents({String? queryString}) async {
     _isLoading = true;
     _errorMessage = null;
@@ -35,7 +41,7 @@ class EventListProvider with ChangeNotifier {
     }
   }
 
-  /// Load near events with pagination support
+  /// Loads near events with pagination support.
   Future<Map<String, dynamic>> loadNearEventsPaginated(
       String userId, {
         int page = 0,
@@ -69,6 +75,8 @@ class EventListProvider with ChangeNotifier {
   }
 
 
+  /// Loads events created by a given [userId] with pagination.
+  /// Optional [extraQuery] is appended to the base query string.
   Future<Map<String, dynamic>> loadEventsByUserPaginated(
       String userId, {
         int page = 0,
@@ -103,6 +111,8 @@ class EventListProvider with ChangeNotifier {
   }
 
 
+  /// Loads events where [userId] participates (pending or accepted) with pagination.
+  /// Optional [extraQuery] is appended to the base query string.
   Future<Map<String, dynamic>> loadEventsByParticipationPaginated(
       String userId, {
         int page = 0,

@@ -1,4 +1,8 @@
-
+/// Domain model for an application user.
+///
+/// Includes profile, contact, simple rating aggregate and preferences
+/// (sports and locations). Provides mapping helpers to/from JSON/Map and
+/// convenience getters used by the UI.
 class User {
   final String id;
   final String firstName;
@@ -15,6 +19,7 @@ class User {
   //final DateTime createdAt;
   //final DateTime updatedAt;
 
+  /// Creates a [User] instance.
   User({
     required this.id,
     required this.firstName,
@@ -33,6 +38,7 @@ class User {
   });
 
 
+  /// Returns a new [User] with selected fields replaced.
   User copyWith({
     String? id,
     String? firstName,
@@ -67,7 +73,7 @@ class User {
     );
   }
 
-  // Convertir a Map para almacenamiento
+  /// Converts this user to a plain [Map] (storage-friendly).
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -87,7 +93,7 @@ class User {
     };
   }
 
-  // Crear desde Map
+  /// Creates a [User] from a plain [Map].
   factory User.fromMap(Map<String, dynamic> map) {
     return User(
       id: map['id'] ?? '',
@@ -109,6 +115,7 @@ class User {
     );
   }
 
+  /// Whether the minimal profile fields are present for onboarding flows.
   bool get isComplete {
     return firstName.isNotEmpty &&
         lastName.isNotEmpty &&
@@ -117,16 +124,19 @@ class User {
         birthDate.isNotEmpty;
   }
 
+  /// Average rating value from the aggregate [rating] map.
   double get ratingValue {
     if (rating.isEmpty || rating['rate'] == null) return 0.0;
     return (rating['rate'] as num).toDouble();
   }
 
+  /// Number of matches played from the aggregate [rating] map.
   int get matchesCount {
     if (rating.isEmpty || rating['count'] == null) return 0;
     return (rating['count'] as num).toInt();
   }
 
+  /// Human-readable label based on [matchesCount].
   String get experienceLevel {
     final count = matchesCount;
     if (count == 0) return 'Nuevo';
@@ -137,6 +147,7 @@ class User {
   }
 
 
+  /// Initials based on first and last name for avatar placeholders.
   String get initials {
     final first = firstName.trim();
     final last = lastName.trim();
@@ -161,15 +172,18 @@ class User {
   }
 
 
+  /// Returns true if the user has the given sport identifier.
   bool hasSport(String sport) {
     return sports.contains(sport);
   }
 
 
+  /// Returns true if the user has the given [location].
   bool hasLocation(String location) {
     return locations.contains(location);
   }
 
+  /// Creates a [User] from a JSON map, tolerating missing or variant types.
   static User fromJson(Map<String, dynamic> json) {
     return User(
       id: json['id']?.toString() ?? '',
@@ -193,6 +207,7 @@ class User {
     );
   }
 
+  /// Serializes this user to a JSON map.
   Map<String, dynamic> toJson() {
     return {
       'id': id,

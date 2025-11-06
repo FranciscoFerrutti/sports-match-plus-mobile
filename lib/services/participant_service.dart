@@ -7,6 +7,7 @@ import 'package:sportsmatch_plus/constants/event_status.dart';
 import 'package:sportsmatch_plus/models/participant.dart';
 import 'package:sportsmatch_plus/stores/secure_store.dart';
 
+/// Service for participant operations: join, accept, list, quit, and remove.
 class ParticipantService {
   static final ParticipantService _instance = ParticipantService._internal();
   factory ParticipantService({http.Client? httpClient, SecureStore? secureStore}) {
@@ -27,6 +28,7 @@ class ParticipantService {
   SecureStore _secureStore;
   http.Client _httpClient;
 
+  /// Retrieves the auth token from secure storage.
   Future<String?> _getToken() async {
     final token = await _secureStore.getToken();
     if (token == null || token.isEmpty) {
@@ -36,6 +38,8 @@ class ParticipantService {
     return token;
   }
 
+  /// Sends an authenticated request to `[API_URL][endpoint]`.
+  /// Returns a response or null on configuration/network issues.
   Future<http.Response?> _authenticatedFetch(
     String endpoint, {
     String method = 'GET',
@@ -72,7 +76,7 @@ class ParticipantService {
     }
   }
 
-  /// Join a new event as a participant (creates a pending participation request)
+  /// Joins a new event as a participant (creates a pending request).
   Future<bool> joinNewEvent(String eventId, String userId) async {
     _logger.info('Joining event $eventId as user $userId');
     final endpoint = '/events/$eventId/participants';
@@ -91,7 +95,7 @@ class ParticipantService {
     return true;
   }
 
-  /// Accept a participant request (owner action)
+  /// Accepts a participant request (owner action).
   Future<bool> acceptParticipant(String eventId, String userId) async {
     _logger.info('Accepting participant $userId for event $eventId');
     final endpoint = '/events/$eventId/participants/$userId';
@@ -113,8 +117,8 @@ class ParticipantService {
     return true;
   }
 
-  /// Fetch participants for an event
-  /// If status is provided and equals FINALIZED, only returns accepted participants
+  /// Fetches participants for an event.
+  /// If [status] is FINALIZED, only accepted participants are returned.
   Future<List<Participant>> fetchParticipants(
     String eventId, {
     EventStatus? status,
@@ -159,7 +163,7 @@ class ParticipantService {
     }
   }
 
-  /// Quit/leave an event (participant action)
+  /// Quits/leaves an event (participant action).
   Future<bool> quitEvent(String eventId, String userId) async {
     _logger.info('Removing user $userId from event $eventId');
     final endpoint = '/events/$eventId/participants/$userId';
@@ -180,7 +184,7 @@ class ParticipantService {
     return true;
   }
 
-  /// Remove a participant as owner (owner action)
+  /// Removes a participant as owner (owner action).
   Future<bool> removeParticipantAsOwner(String eventId, String userId) async {
     _logger.info('Owner removing participant $userId from event $eventId');
     final endpoint = '/events/$eventId/participants/$userId';

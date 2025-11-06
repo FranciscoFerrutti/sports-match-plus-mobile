@@ -1,3 +1,4 @@
+/// Payment status details for a reservation (paid/refunded, amounts/dates).
 class PaymentInfo {
   final bool isPaid;
   final String? paymentDate;
@@ -6,6 +7,7 @@ class PaymentInfo {
   final String? refundDate;
   final double? refundAmount;
 
+  /// Creates a [PaymentInfo] instance.
   PaymentInfo({
     required this.isPaid,
     this.paymentDate,
@@ -15,6 +17,7 @@ class PaymentInfo {
     this.refundAmount,
   });
 
+  /// Creates [PaymentInfo] from JSON.
   factory PaymentInfo.fromJson(Map<String, dynamic> json) {
     try {
       final isPaid = json['isPaid'] ?? false;
@@ -42,6 +45,7 @@ class PaymentInfo {
     }
   }
 
+  /// Serializes the payment info to JSON.
   Map<String, dynamic> toJson() {
     return {
       'isPaid': isPaid,

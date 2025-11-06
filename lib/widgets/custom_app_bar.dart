@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
+/// Application app bar with optional back button and custom actions.
+///
+/// Implements [PreferredSizeWidget] to be used directly in `Scaffold.appBar`.
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final List<Widget>? actions;
@@ -14,6 +17,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.showBackButton = false,
   });
 
+  /// Builds a themed [AppBar] with title, optional back button and actions.
   @override
   Widget build(BuildContext context) {
     return AppBar(
@@ -38,6 +42,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
+  /// Preferred size required by [PreferredSizeWidget].
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 }

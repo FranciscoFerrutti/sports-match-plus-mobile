@@ -9,6 +9,7 @@ import 'package:sportsmatch_plus/providers/event_owner_provider.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
+/// Compact card showing key details for an [Event] with navigation support.
 class EventCard extends StatelessWidget {
   final Event event;
   final VoidCallback? onTap;
@@ -20,6 +21,7 @@ class EventCard extends StatelessWidget {
   });
 
 
+  /// Provides [EventOwnerProvider] and renders the card once owner is resolved.
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
@@ -40,6 +42,7 @@ class EventCard extends StatelessWidget {
     );
   }
 
+  /// Internal builder for the visual card once data is available.
   Widget _buildCard(
       BuildContext context,
       EventOwnerProvider ownerProvider,
@@ -193,6 +196,7 @@ class EventCard extends StatelessWidget {
     );
   }
 
+  /// Small colored chip used for sport/level labels.
   Widget _buildChip({required String label, required Color color}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -211,6 +215,7 @@ class EventCard extends StatelessWidget {
     );
   }
 
+  /// Maps a level label to a representative color.
   Color _getLevelColor(String level) {
     switch (level.toLowerCase()) {
       case 'principiante':

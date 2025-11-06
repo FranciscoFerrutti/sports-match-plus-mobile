@@ -7,6 +7,8 @@ import 'package:sportsmatch_plus/constants/event_status.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/stores/secure_store.dart';
 
+/// Service for listing, retrieving, creating, and updating events.
+/// Handles authenticated HTTP requests and normalizes responses.
 class EventService {
   static final EventService _instance = EventService._internal();
   factory EventService({http.Client? httpClient, SecureStore? secureStore}) {
@@ -27,6 +29,7 @@ class EventService {
   SecureStore _secureStore;
   http.Client _httpClient;
 
+  /// Retrieves the auth token from secure storage.
   Future<String?> _getToken() async {
     final token = await _secureStore.getToken();
     if (token == null || token.isEmpty) {
@@ -36,6 +39,8 @@ class EventService {
     return token;
   }
 
+  /// Sends an authenticated request to `[API_URL][endpoint]`.
+  /// Returns a response or null on configuration/network issues.
   Future<http.Response?> _authenticatedFetch(String endpoint, {
     String method = 'GET',
     Map<String, String>? headers,
@@ -90,6 +95,8 @@ class EventService {
   //   }
   // }
 
+  /// Fetches events with an optional [queryString].
+  /// Returns a normalized list regardless of payload shape.
   Future<List<Event>> fetchEvents( {String? queryString}) async {
 
     final endpoint = '/events?${queryString != null ? '&$queryString' : ''}';
@@ -159,7 +166,8 @@ class EventService {
   }
 
   /// Fetch near events similar to React Native implementation with pagination support
-  Future<List<Event>> fetchNearEvents(String userId, {
+/// Fetches near events applying pagination and filters out finalized or full events.
+Future<List<Event>> fetchNearEvents(String userId, {
     String? queryString = "",
     int page = 0,
     int limit = 10,
@@ -186,6 +194,7 @@ class EventService {
     }
   }
 
+  /// Retrieves a single event by [eventId]. Throws on error.
   Future<Event> fetchEventById(String eventId) async {
     final endpoint = '/events/$eventId';
     final response = await _authenticatedFetch(endpoint);
@@ -204,6 +213,7 @@ class EventService {
     }
   }
 
+  /// Creates an event using the typed [Event] model. Returns true on success.
   Future<bool> createEventOld(Event event) async {
     final endpoint = '/events';
     final eventJson = event.toJson();
@@ -224,6 +234,7 @@ class EventService {
   ///
   /// @return Map\<String, dynamic\> con los datos del evento creado.
   ///
+  /// Creates a new event from [eventData]. Returns decoded payload or throws on failure.
   Future<Map<String, dynamic>> createEvent(Map<String, dynamic> eventData) async {
     final endpoint = '/events';
     final response = await _authenticatedFetch(endpoint, method: 'POST', body: eventData);
@@ -243,6 +254,7 @@ class EventService {
   }
 
   /// Actualizar un evento existente
+  /// Updates an existing event identified by [eventId]. Returns true on success.
   Future<bool> updateEvent({
     required int eventId,
     required String schedule,

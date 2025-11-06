@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+/// Text form field that opens a date picker and stores the selected date.
+///
+/// Displays dd/mm/yyyy, returns the picked value via [onChanged] and supports
+/// custom [validator] that receives the selected [DateTime].
 class DateFormField extends StatefulWidget {
   final DateTime firstDate;
   final DateTime lastDate;
@@ -25,6 +29,8 @@ class _DateFormFieldState extends State<DateFormField> {
 
   DateTime? _date;
 
+  /// Opens a date picker constrained by [firstDate]/[lastDate] and updates
+  /// the text field plus invokes [onChanged].
   void _onTap() async {
     final date = await showDatePicker(
       context: context,
@@ -42,10 +48,12 @@ class _DateFormFieldState extends State<DateFormField> {
     widget.onChanged?.call(date);
   }
 
+  /// Delegates validation to the widget-level [validator] using the picked date.
   String? _validator(String? _) {
     return widget.validator?.call(_date);
   }
 
+  /// Builds a read-only [TextFormField] with a calendar suffix icon.
   @override
   Widget build(BuildContext context) {
     return TextFormField(

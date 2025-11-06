@@ -12,10 +12,16 @@ import 'package:sportsmatch_plus/providers/user_provider.dart';
 import 'package:sportsmatch_plus/router/app_router.dart';
 import 'package:sportsmatch_plus/theme/app_theme.dart';
 
+/// App entrypoint. Loads environment variables, wires dependency providers,
+/// and sets up routing and theming for SportsMatch+.
+
+/// Utility widget that allows triggering a full widget tree rebuild by
+/// changing an internal [Key]. Useful for environment/theme resets.
 class RestartWidget extends StatefulWidget {
   final Widget child;
   const RestartWidget({super.key, required this.child});
 
+  /// Programmatically restarts the subtree rooted at [RestartWidget].
   static void restartApp(BuildContext context) {
     context.findAncestorStateOfType<_RestartWidgetState>()?.restartApp();
   }
@@ -24,19 +30,24 @@ class RestartWidget extends StatefulWidget {
   State<RestartWidget> createState() => _RestartWidgetState();
 }
 
+/// Holds the restart key state for [RestartWidget].
 class _RestartWidgetState extends State<RestartWidget> {
   Key _key = UniqueKey();
 
+  /// Assigns a new [UniqueKey] to force a rebuild of the subtree.
   void restartApp() {
     setState(() => _key = UniqueKey());
   }
 
   @override
+  /// Wraps [child] in a [KeyedSubtree] so replacing the key restarts the tree.
   Widget build(BuildContext context) {
     return KeyedSubtree(key: _key, child: widget.child);
   }
 }
 
+/// Application bootstrap. Ensures bindings, loads `.env`, then runs the app
+/// with a [MultiProvider] providing all app-wide state.
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: ".env");
@@ -59,6 +70,7 @@ void main() async {
   );
 }
 
+/// Root [MaterialApp] configured with theme and router.
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 

@@ -5,6 +5,8 @@ import 'package:sportsmatch_plus/providers/club_provider.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 import '../models/court_availability.dart';
 
+/// Card component to preview a field and one available slot, including club
+/// info and a call-to-action to book.
 class CourtCard extends StatefulWidget {
   final Field field;
   final CourtAvailability availableSlot;
@@ -25,6 +27,7 @@ class CourtCard extends StatefulWidget {
 
 class _CourtCardState extends State<CourtCard> {
 
+  /// Display name of the first sport available for the field.
   String get sportDisplayName {
     if (widget.field.sportsOrEmpty.isNotEmpty) {
       return widget.field.sportsOrEmpty.first.name;
@@ -32,6 +35,7 @@ class _CourtCardState extends State<CourtCard> {
     return 'Deporte';
   }
 
+  /// Human-readable duration inferred from slot start/end times.
   String get slotDuration {
     // Calculate duration from start and end time
     final start = DateTime.parse('2025-01-01 ${widget.availableSlot.startTime}');
@@ -40,10 +44,12 @@ class _CourtCardState extends State<CourtCard> {
     return '${duration} MIN';
   }
 
+  /// Display label with date and start time for the slot.
   String get slotDateTime {
     return '${widget.availableSlot.availabilityDate} - ${widget.availableSlot.startTime.substring(0, 5)} hs';
   }
 
+  /// Loads club info and builds the clickable booking card.
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(

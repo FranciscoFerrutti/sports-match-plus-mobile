@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/services/event_service.dart';
 
+/// Provides loading and mutation operations for a single [Event].
+///
+/// Wraps [EventService] and exposes state via [ChangeNotifier].
 class EventProvider with ChangeNotifier {
   final EventService _eventService;
 
@@ -16,6 +19,7 @@ class EventProvider with ChangeNotifier {
   String? get errorMessage => _errorMessage;
   Event? get event => _event;
 
+  /// Clears current event and error/loading state and notifies listeners.
   void clear() {
     _event = null;
     _errorMessage = null;
@@ -23,6 +27,7 @@ class EventProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  /// Loads an event by [eventId] and updates [event], [isLoading] and [errorMessage].
   Future<void> loadEvent(String eventId) async {
     _isLoading = true;
     _errorMessage = null;
@@ -39,6 +44,8 @@ class EventProvider with ChangeNotifier {
     }
   }
 
+  /// Creates an event using the legacy flow.
+  /// Returns true on success and sets [event] to the created object.
   Future<bool> createEventOld(Event event) async {
     _isLoading = true;
     _errorMessage = null;
@@ -59,6 +66,7 @@ class EventProvider with ChangeNotifier {
     }
   }
 
+  /// Creates an event from raw [eventData]. Returns the created event payload.
   Future<Map<String, dynamic>> createEvent(Map<String, dynamic> eventData) async {
     _isLoading = true;
     _errorMessage = null;
@@ -76,7 +84,7 @@ class EventProvider with ChangeNotifier {
     }
   }
 
-  /// Actualiza un evento existente
+  /// Updates an existing event, optionally changing [description] or [duration].
   Future<bool> updateEvent({
     required int eventId,
     required String schedule,

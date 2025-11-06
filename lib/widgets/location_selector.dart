@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 import 'package:sportsmatch_plus/constants/locations.dart';
 
+/// Multi-select chip list for choosing one or more locations.
 class LocationSelector extends StatelessWidget {
   final List<String> selectedLocations;
   final ValueChanged<List<String>> onSelectionChanged;
@@ -12,6 +13,7 @@ class LocationSelector extends StatelessWidget {
     required this.onSelectionChanged,
   });
 
+  /// Renders a labeled list of [FilterChip]s from configured locations.
   @override
   Widget build(BuildContext context) {
     final availableLocations = Locations.locations;

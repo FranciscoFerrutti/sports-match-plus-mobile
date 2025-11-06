@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+/// Simple empty-state card with optional icon and message.
 class EmptyState extends StatelessWidget {
   final String message;
   final IconData? icon;
@@ -10,6 +11,7 @@ class EmptyState extends StatelessWidget {
     this.icon,
   });
 
+  /// Renders a soft-colored container with centered content.
   @override
   Widget build(BuildContext context) {
     return Container(

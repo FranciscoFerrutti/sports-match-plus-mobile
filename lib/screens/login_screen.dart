@@ -8,6 +8,8 @@ import 'package:sportsmatch_plus/widgets/full_width.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 import 'package:logging/logging.dart';
 
+/// Sign-in screen that authenticates the user and optionally redirects to
+/// a provided path after successful login.
 class LoginScreen extends StatefulWidget {
   final String? redirectPath;
   
@@ -26,6 +28,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _isLoading = false;
 
+  /// Validates the form and attempts to log in via [AuthProvider].
+  /// On success, redirects to [redirectPath] if present, otherwise home.
   void _handleLogin(BuildContext context) async {
     _logger.info('Intentando iniciar sesión con email: $_email');
     if (!_formKey.currentState!.validate()) return;
@@ -82,6 +86,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Basic email validation.
   String? _emailValidator(String? value) {
     if (value == null || value.isEmpty) {
       return 'Por favor ingresa tu email';
@@ -94,6 +99,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return null;
   }
 
+  /// Basic password validation (min length 6).
   String? _passwordValidator(String? value) {
     if (value == null || value.isEmpty) {
       return 'Por favor ingresa tu contraseña';
@@ -106,6 +112,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return null;
   }
 
+  /// Builds the login form with email and password fields and submit button.
   @override
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthProvider>(context);

@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 import 'package:sportsmatch_plus/constants/env_keys.dart';
 import 'package:sportsmatch_plus/stores/secure_store.dart';
 
+/// Service to fetch user-related locations using authenticated requests.
 class LocationService {
   static final LocationService _instance = LocationService._internal();
   factory LocationService({http.Client? httpClient, SecureStore? secureStore}) {
@@ -26,6 +27,7 @@ class LocationService {
   SecureStore _secureStore;
   http.Client _httpClient;
 
+  /// Retrieves the auth token from secure storage.
   Future<String?> _getToken() async {
     final token = await _secureStore.getToken();
     if (token == null || token.isEmpty) {
@@ -35,6 +37,8 @@ class LocationService {
     return token;
   }
 
+  /// Sends an authenticated request to `[API_URL][endpoint]`.
+  /// Returns the response or null on configuration/network issues.
   Future<http.Response?> _authenticatedFetch(String endpoint, {
     String method = 'GET',
     Map<String, String>? headers,
@@ -70,6 +74,8 @@ class LocationService {
     }
   }
 
+  /// Fetches locations for a [userId]. Optional [queryString] is appended.
+  /// Returns a list of location strings or empty on error.
   Future<List<String>> fetchLocations(String userId, {String? queryString}) async {
     final endpoint = '/locations?userId=$userId&filterOut=true${queryString != null ? '&$queryString' : ''}&limit=200';
     final response = await _authenticatedFetch(endpoint);

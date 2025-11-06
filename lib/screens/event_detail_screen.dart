@@ -27,6 +27,8 @@ import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/widgets/owner_participant_card.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+/// Detailed view of a single event, including reservations, participants
+/// and actions (join/quit, owner actions).
 class EventDetailScreen extends StatelessWidget {
   final String eventId;
 
@@ -81,6 +83,7 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
     });
   }
 
+  /// Ensures global data like sports and current user are loaded for context.
   Future<void> _loadGlobalData() async {
     try {
       final sportProv = context.read<SportProvider>();
@@ -101,6 +104,7 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
     }
   }
 
+  /// Attempts to join the event and gives immediate UI feedback.
   Future<void> _handleJoinEvent() async {
     if (mounted && !_actionLoading) {
       setState(() {
@@ -152,6 +156,7 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
     }
   }
 
+  /// Attempts to quit the event and updates the list optimistically.
   Future<void> _handleQuitEvent() async {
     if (mounted && !_actionLoading) {
       setState(() {
@@ -198,6 +203,7 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
     }
   }
 
+  /// Pull-to-refresh handler that reloads event, reservations and participants.
   Future<void> _onRefresh() async {
     final eventProv = context.read<EventProvider>();
     final resProv = context.read<ReservationProvider>();
@@ -210,6 +216,7 @@ class _EventDetailScreenContentState extends State<_EventDetailScreenContent> {
     ]);
   }
 
+  /// Navigates to the reservation detail view using reservation-derived data.
   void _navigateToReservationDetail(BuildContext context, Reservation reservation) {
     // Create a mock Field and CourtAvailability from reservation data
     if (reservation.field != null && reservation.timeSlots != null && reservation.timeSlots!.isNotEmpty) {

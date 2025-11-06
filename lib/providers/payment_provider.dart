@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:sportsmatch_plus/services/payment_service.dart';
 
+/// Handles payment intent creation and exposes the MercadoPago init point.
+/// Wraps [PaymentService] and provides loading/error state via [ChangeNotifier].
 class PaymentProvider with ChangeNotifier {
   final PaymentService _paymentService;
 
@@ -15,6 +17,8 @@ class PaymentProvider with ChangeNotifier {
   String? get errorMessage => _errorMessage;
   Uri? get initPoint => _initPoint;
 
+  /// Creates a payment for the given [reservationId].
+  /// Returns the `init_point` URL as [Uri] when successful.
   Future<Uri?> createPayment(String reservationId) async {
     _isLoading = true;
     _errorMessage = null;

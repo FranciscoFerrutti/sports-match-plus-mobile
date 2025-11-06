@@ -1,6 +1,7 @@
 import 'club.dart';
 import 'sport.dart';
 
+/// Sports field/court model with optional sports relation and metadata.
 class Field {
   final int id;
   final String name;
@@ -13,8 +14,10 @@ class Field {
   final DateTime? updatedAt;
   final int slotDuration;
 
+  /// Returns [sports] as an unmodifiable list, or empty list when null.
   List<Sport> get sportsOrEmpty => sports != null ? List.unmodifiable(sports!) : const [];
 
+  /// Creates a [Field] instance.
   Field({
     required this.id,
     required this.name,
@@ -28,6 +31,7 @@ class Field {
     required this.slotDuration,
   });
 
+  /// Creates a [Field] from JSON, validating required fields and parsing types.
   factory Field.fromJson(Map<String, dynamic> json) {
     try {
       // Validar campos obligatorios
@@ -61,6 +65,7 @@ class Field {
     }
   }
 
+  /// Serializes this field to a JSON map.
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = {
       'id': id,
@@ -83,6 +88,7 @@ class Field {
     return data;
   }
 
+  /// Returns a new [Field] with selected fields replaced.
   Field copyWith({
     int? id,
     String? name,

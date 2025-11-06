@@ -7,6 +7,8 @@ import 'package:sportsmatch_plus/constants/env_keys.dart';
 import 'package:sportsmatch_plus/stores/secure_store.dart';
 import 'package:mime/mime.dart';
 
+/// Service for user-related operations: profile, image upload/fetch, update,
+/// phone updates, and rating. Uses presigned S3 URLs for images.
 class UserService {
   final Logger _logger = Logger('UserService');
   static final UserService _instance = UserService._internal();
@@ -27,6 +29,8 @@ class UserService {
   SecureStore _secureStore;
   http.Client _httpClient;
 
+  /// Uploads a user profile image using a backend-issued presigned URL.
+  /// Returns true on success, throws on configuration/network errors.
   Future<bool> uploadUserImage(String userId, File imageFile) async {
     try {
       final token = await _secureStore.getToken();
@@ -80,6 +84,7 @@ class UserService {
     }
   }
 
+  /// Fetches a user's profile JSON for [userId]. Throws on error.
   Future<Map<String, dynamic>> fetchUserProfile(String userId) async {
     try {
       final token = await _secureStore.getToken();
@@ -111,6 +116,8 @@ class UserService {
     }
   }
 
+  /// Updates the user's profile with [userData]. Returns true on success.
+  /// Throws with details when the backend returns an error response.
   Future<bool> updateUser(String userId, Map<String, dynamic> userData) async {
     try {
       final token = await _secureStore.getToken();
@@ -144,6 +151,7 @@ class UserService {
     }
   }
 
+  /// Updates the user's phone number and returns the updated payload.
   Future<Map<String, dynamic>> updatePhoneNumber(String userId, String phoneNumber) async {
     try {
       final token = await _secureStore.getToken();
@@ -176,6 +184,7 @@ class UserService {
     }
   }
 
+  /// Fetches the user's image using a presigned GET URL and returns base64 data.
   Future<String?> fetchUserImage(String userId) async {
     try {
       final token = await _secureStore.getToken();
@@ -219,6 +228,7 @@ class UserService {
     }
   }
 
+  /// Submits a rating for [participantId] in [eventId] with a [rating]. Returns true on success.
   Future<bool> rateUser(String eventId, double rating, String participantId) async {
     try {
       _logger.info('RATING USER: $participantId WITH RATING: $rating FOR EVENT: $eventId');
@@ -258,6 +268,7 @@ class UserService {
   }
 
   // Deportes disponibles
+  /// Local list of available sports for UI fallbacks/mocks.
   static const List<String> availableSports = [
     'Fútbol',
     'Básquet',
@@ -270,6 +281,7 @@ class UserService {
   ];
 
   // Ubicaciones disponibles
+  /// Local list of available locations for UI fallbacks/mocks.
   static const List<String> availableLocations = [
     'Flores',
     'Saavedra',
@@ -284,6 +296,7 @@ class UserService {
   ];
 
   // Países disponibles
+  /// Local list of available countries for UI fallbacks/mocks.
   static const List<String> availableCountries = [
     'Argentina',
     'Brasil',

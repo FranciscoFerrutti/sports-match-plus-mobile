@@ -9,6 +9,7 @@ import 'package:sportsmatch_plus/widgets/bottom_navigation.dart';
 import 'package:sportsmatch_plus/widgets/custom_dropdown.dart';
 import 'package:sportsmatch_plus/providers/filter_provider.dart';
 
+/// Screen to select and persist search filters for events listing.
 class SearchFiltersScreen extends StatefulWidget {
   const SearchFiltersScreen({super.key});
 
@@ -50,6 +51,7 @@ class _SearchFiltersScreenState extends State<SearchFiltersScreen> {
     });
   }
 
+  /// Saves selected filters to [FilterProvider] and navigates to Home.
   void _onSaveFilters() {
     // Guardar los filtros en el provider
     Provider.of<FilterProvider>(context, listen: false).updateFilters(

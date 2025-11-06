@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+/// Vertically stretches a form to full height with body and actions areas.
 class FullHeightForm extends StatelessWidget {
   final Key formKey;
   final Widget body;
@@ -14,6 +15,7 @@ class FullHeightForm extends StatelessWidget {
     this.spacing = 0.0,
   });
 
+  /// Builds a [Form] with a spaced [Column] containing [body] and [actions].
   @override
   Widget build(BuildContext context) {
     return Form(

@@ -9,6 +9,8 @@ import 'package:sportsmatch_plus/providers/reservation_provider.dart';
 import 'package:sportsmatch_plus/widgets/custom_app_bar.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
+/// Displays details for a selected court reservation and allows requesting it
+/// unless opened in view-only mode.
 class ReservationDetailScreen extends StatefulWidget {
   final Field field;
   final CourtAvailability selectedSlot;
@@ -131,6 +133,7 @@ class _ReservationDetailScreenState extends State<ReservationDetailScreen> {
     );
   }
 
+  /// Card showing club, field and timeslot details and cost.
   Widget _buildDetailsCard({
     required String clubName,
     required String clubAddress,
@@ -171,6 +174,7 @@ class _ReservationDetailScreenState extends State<ReservationDetailScreen> {
     );
   }
 
+  /// Primary action button to request the reservation.
   Widget _buildActionButton(BuildContext context) {
     return SizedBox(
       width: double.infinity,
@@ -222,6 +226,7 @@ class _ReservationDetailScreenState extends State<ReservationDetailScreen> {
     );
   }
 
+  /// Calls [ReservationProvider.createReservation] and shows feedback.
   Future<void> _requestReservation(BuildContext context) async {
     final reservationProvider = context.read<ReservationProvider>();
     final eventId = widget.eventData?['eventId'];
@@ -255,6 +260,7 @@ class _ReservationDetailScreenState extends State<ReservationDetailScreen> {
     }
   }
 
+  /// Convenience snackbar helper for error messages.
   void _showSnackBar(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -264,6 +270,7 @@ class _ReservationDetailScreenState extends State<ReservationDetailScreen> {
     );
   }
 
+  /// Success dialog offering to return to Home.
   void _showSuccessDialog(BuildContext context) {
     showDialog(
       context: context,

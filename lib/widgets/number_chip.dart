@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+/// Circular number chip that can be selected and tapped.
 class NumberChip extends StatelessWidget {
   final int number;
   final bool isSelected;
@@ -12,6 +13,7 @@ class NumberChip extends StatelessWidget {
     required this.onTap,
   });
 
+  /// Builds a circular chip with number text inside.
   @override
   Widget build(BuildContext context) {
     return GestureDetector(

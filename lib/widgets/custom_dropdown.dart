@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+/// Labeled dropdown form field with outlined style and hint.
 class CustomDropdown extends StatelessWidget {
   final String label;
   final String hint;
@@ -16,6 +17,7 @@ class CustomDropdown extends StatelessWidget {
     required this.onChanged,
   });
 
+  /// Renders the label and a [DropdownButtonFormField] for string items.
   @override
   Widget build(BuildContext context) {
     return Column(

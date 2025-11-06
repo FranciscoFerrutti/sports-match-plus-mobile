@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
+/// Phone number input with country code prefix and basic validation.
 class PhoneInput extends StatelessWidget {
   final TextEditingController controller;
 
   const PhoneInput({super.key, required this.controller});
 
+  /// Renders a prefixed phone field with '+54' and simple validator.
   @override
   Widget build(BuildContext context) {
     return Column(

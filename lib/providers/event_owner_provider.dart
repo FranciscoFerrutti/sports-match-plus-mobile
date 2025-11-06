@@ -4,6 +4,10 @@ import 'package:sportsmatch_plus/models/club.dart';
 import 'package:sportsmatch_plus/models/event.dart';
 import 'package:sportsmatch_plus/models/user.dart';
 
+/// Resolves and exposes the owner (user or club) of a given Event.
+///
+/// The event is expected to already include `userOwner` or `clubOwner`.
+/// Provides loading/error state and a helper to get the owner's name.
 class EventOwnerProvider with ChangeNotifier {
   final Logger _logger = Logger('EventOwnerProvider');
 
@@ -20,7 +24,8 @@ class EventOwnerProvider with ChangeNotifier {
   Club? get club => _club;
 
   /// Carga el dueño (usuario o club) a partir de un evento.
-  Future<void> loadOwner(Event event) async {
+/// Loads the event owner (user or club) from the given [event].
+Future<void> loadOwner(Event event) async {
     _logger.info('Loading owner for event ${event.id}');
     _isLoading = true;
     _errorMessage = null;
@@ -56,7 +61,8 @@ class EventOwnerProvider with ChangeNotifier {
   }
 
   /// Devuelve el nombre del dueño según corresponda
-  String getOwnerName() {
+/// Returns a human-friendly owner name based on resolved user/club.
+String getOwnerName() {
     if (_user != null) {
       return '${_user!.firstName} ${_user!.lastName}';
     } else if (_club != null) {

@@ -15,6 +15,7 @@ import 'package:sportsmatch_plus/widgets/profile_picture.dart';
 import 'package:sportsmatch_plus/widgets/save_button.dart';
 import 'package:sportsmatch_plus/widgets/sports_selector.dart';
 
+/// Screen to edit profile details, sports, locations and profile image.
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
 
@@ -43,6 +44,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     });
   }
 
+  /// Initializes controllers and local selections from current user state.
   void _initializeControllers() {
     final user = context.read<UserProvider>().user!;
     final base64Image = context.read<UserProvider>().userImageBase64;
@@ -64,6 +66,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _selectedLocations = List.from(user.locations);
   }
 
+  /// Ensures the user is authenticated and loads the latest profile.
   Future<void> _loadInitialData() async {
     final authProvider = context.read<AuthProvider>();
 
@@ -76,10 +79,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  /// Updates the local loading flag if the widget is mounted.
   void _setLoading(bool value) {
     if (mounted) setState(() => _isLoading = value);
   }
 
+  /// Validates and persists profile changes, including optional image upload.
   Future<void> _handleSaveProfile() async {
     if (!_formKey.currentState!.validate()) return;
 

@@ -18,6 +18,10 @@ import 'package:sportsmatch_plus/screens/register_screen.dart';
 import 'package:sportsmatch_plus/screens/reservation_detail_screen.dart';
 import 'package:sportsmatch_plus/screens/search_filters_screen.dart';
 
+/// Centralized GoRouter configuration for app navigation.
+///
+/// Defines public routes (login, register, event deep link) and protected
+/// routes (home, profile, events, etc.), along with auth-aware redirects.
 class AppRouter {
   // Redirect function para verificar autenticación
   static String? _redirectToLoginIfNotAuthenticated(

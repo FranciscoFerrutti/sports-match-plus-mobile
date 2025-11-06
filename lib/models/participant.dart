@@ -1,5 +1,7 @@
+/// Local participant status representation (not always used by backend).
 enum ParticipantStatus { pending, accepted }
 
+/// Event participant with optional denormalized user info and rating.
 class Participant {
   final int id;
   final int userId;
@@ -18,6 +20,7 @@ class Participant {
   final int? count;
   final bool? isRated;
 
+  /// Creates a [Participant] instance.
   Participant({
     required this.id,
     required this.userId,
@@ -35,6 +38,7 @@ class Participant {
     this.isRated,
   });
 
+  /// Creates a [Participant] from JSON, tolerating different field names and types.
   factory Participant.fromJson(Map<String, dynamic> json) {
     // Handle both 'status' and 'participantStatus' from API
     // participantStatus is the field name in the API response
@@ -82,6 +86,7 @@ class Participant {
     );
   }
 
+  /// Serializes this participant to a JSON map compatible with the backend.
   Map<String, dynamic> toJson() {
     return {
       'id': id,

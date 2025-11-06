@@ -8,6 +8,7 @@ import 'package:sportsmatch_plus/stores/secure_store.dart';
 import '../constants/env_keys.dart';
 import '../models/club.dart';
 
+/// Service for retrieving club data from the backend, with authenticated requests.
 class ClubService {
   static final ClubService _instance = ClubService._internal();
   factory ClubService({http.Client? httpClient, SecureStore? secureStore}) {
@@ -28,6 +29,7 @@ class ClubService {
   SecureStore _secureStore;
   http.Client _httpClient;
 
+  /// Retrieves the auth token from secure storage, logging an error if missing.
   Future<String?> _getToken() async {
     final token = await _secureStore.getToken();
     if (token == null || token.isEmpty) {
@@ -37,6 +39,8 @@ class ClubService {
     return token;
   }
 
+  /// Sends an authenticated request to `[API_URL][endpoint]`.
+  /// Returns the [http.Response] or null on configuration/network issues.
   Future<http.Response?> _authenticatedFetch(
       String endpoint, {
         String method = 'GET',
@@ -70,6 +74,7 @@ class ClubService {
     }
   }
 
+  /// Fetches a single [Club] by [clubId]. Returns null on error.
   Future<Club?> fetchClubById(int clubId) async {
     final response = await _authenticatedFetch('/clubs?clubId=$clubId');
     if (response == null || response.statusCode >= 400) {
@@ -86,6 +91,7 @@ class ClubService {
     }
   }
 
+  /// Fetches all clubs. Returns empty list on error.
   Future<List<Club>> fetchClubs() async {
     final response = await _authenticatedFetch('/clubs');
     if (response == null || response.statusCode >= 400) {
@@ -102,6 +108,8 @@ class ClubService {
     }
   }
 
+  /// Fetches clubs near a [location], optionally within a [radius].
+  /// Returns empty list on error or unexpected payloads.
   Future<List<Club>> fetchNearClubs(String location, {int? radius}) async {
     final query = '/clubs?location=$location${radius != null ? '&radius=$radius' : ''}';
     final response = await _authenticatedFetch(query);

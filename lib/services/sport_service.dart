@@ -7,6 +7,7 @@ import 'package:sportsmatch_plus/constants/env_keys.dart';
 import 'package:sportsmatch_plus/models/sport.dart';
 import 'package:sportsmatch_plus/stores/secure_store.dart';
 
+/// Service for retrieving available sports using authenticated requests.
 class SportService {
   static final SportService _instance = SportService._internal();
   factory SportService({http.Client? httpClient, SecureStore? secureStore}) {
@@ -27,6 +28,7 @@ class SportService {
   SecureStore _secureStore;
   http.Client _httpClient;
 
+  /// Retrieves the auth token from secure storage.
   Future<String?> _getToken() async {
     final token = await _secureStore.getToken();
     if (token == null || token.isEmpty) {
@@ -36,6 +38,7 @@ class SportService {
     return token;
   }
 
+  /// Fetches available sports. Returns empty list on failure.
   Future<List<Sport>> fetchSports() async {
     final token = await _getToken();
     if (token == null) {

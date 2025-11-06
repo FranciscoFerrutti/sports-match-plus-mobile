@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:sportsmatch_plus/models/reservation.dart';
 import 'package:sportsmatch_plus/services/reservation_service.dart';
 
+/// Manages reservations for an event: loading, creating and cancelling.
+/// Wraps [ReservationService] and exposes loading/error state via [ChangeNotifier].
 class ReservationProvider with ChangeNotifier {
   final ReservationService _reservationService;
 
@@ -17,6 +19,7 @@ class ReservationProvider with ChangeNotifier {
   String? get errorMessage => _errorMessage;
   List<Reservation> get reservations => _reservations;
 
+  /// Resets provider state and notifies listeners.
   void clear() {
     _isLoading = false;
     _errorMessage = null;
@@ -25,12 +28,14 @@ class ReservationProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  /// Marks provider as disposed and calls super.dispose().
   @override
   void dispose() {
     _disposed = true;
     super.dispose();
   }
 
+  /// Safely notifies listeners only when not disposed.
   @override
   void notifyListeners() {
     if (!_disposed) {
@@ -38,7 +43,7 @@ class ReservationProvider with ChangeNotifier {
     }
   }
 
-  /// Carga todas las reservas asociadas a un evento
+  /// Loads all reservations associated with an event by [eventId].
   Future<void> loadReservationsByEvent(String eventId) async {
     if (_disposed) return;
 
@@ -59,7 +64,7 @@ class ReservationProvider with ChangeNotifier {
     }
   }
 
-  /// Crea una nueva reserva para un evento
+  /// Creates a new reservation for an event.
   Future<bool> createReservation({
     required int eventId,
     required int fieldId,
@@ -95,7 +100,7 @@ class ReservationProvider with ChangeNotifier {
     }
   }
 
-  /// Cancela una reserva existente
+  /// Cancels an existing reservation and refreshes the list for [eventId].
   Future<bool> cancelReservation({
     required String eventId,
     required String reservationId,

@@ -6,6 +6,7 @@ import 'package:sportsmatch_plus/constants/env_keys.dart';
 import 'package:sportsmatch_plus/models/field.dart';
 import 'package:sportsmatch_plus/models/court_availability.dart';
 
+/// Service to retrieve fields and their availability from the backend.
 class FieldService {
   final Logger _logger = Logger('FieldService');
   static final FieldService _instance = FieldService._internal();
@@ -21,6 +22,7 @@ class FieldService {
   http.Client _httpClient;
 
   // 🔧 Función para convertir fecha al formato correcto
+  /// Normalizes human-friendly dates (e.g., 1/10/2025) to API format YYYY-MM-DD.
   String _formatDateForAPI(String date) {
     try {
       // Si viene en formato "1/10/2025", convertir a "2025-10-01"
@@ -38,6 +40,8 @@ class FieldService {
     }
   }
 
+  /// Fetches all fields and filters those with availability for the given [date].
+  /// Returns only fields that have at least one available slot.
   Future<List<Field>> getAvailableFields({
     required String date,
     required String time,
@@ -141,6 +145,7 @@ class FieldService {
     }
   }
 
+  /// Retrieves a single field by [fieldId]. Throws on error.
   Future<Field> getField(int fieldId) async {
     try {
     final apiUrl = _apiUrl;
@@ -176,6 +181,7 @@ class FieldService {
   }
 
   // Ligera variante solo para el filtrado: obtener disponibilidad de un field en una fecha
+  /// Lightweight convenience to fetch availability used in filtering UIs.
   Future<List<CourtAvailability>> getFieldAvailabilityForFiltering({
     required int fieldId,
     required String date,
@@ -184,6 +190,7 @@ class FieldService {
   }
 
   /// Obtiene la disponibilidad (slots) para un field y una fecha específica
+  /// Fetches availability (slots) for a field on a [date].
   Future<List<CourtAvailability>> fetchAvailabilityForField({
     required int fieldId,
     required String date,

@@ -3,8 +3,11 @@ import 'participant.dart';
 import 'user.dart';
 import 'club.dart';
 
+/// Organizer type for an event: either a user or a club.
 enum OrganizerType { USER, CLUB }
 
+/// Event model representing a sports match announcement with schedule,
+/// capacity, ownership, and participant list.
 class Event {
   final int id;
   final String description;
@@ -47,7 +50,7 @@ class Event {
   String get formattedDate => DateFormat('dd/MM/yyyy').format(schedule);
   String get formattedTime => DateFormat('HH:mm').format(schedule);
 
-  /// 🔧 Helper to safely parse int from dynamic (handles both int and String)
+  ///  Helper to safely parse int from dynamic (handles both int and String)
   static int _parseInt(dynamic value, {int defaultValue = 0}) {
     if (value == null) return defaultValue;
     if (value is int) return value;
@@ -55,7 +58,7 @@ class Event {
     return defaultValue;
   }
 
-  /// JSON deserialization with safe type handling
+  /// JSON deserialization with safe type handling.
   static Event fromJson(Map<String, dynamic> json) {
     return Event(
       id: _parseInt(json['id']),
@@ -106,3 +109,4 @@ class Event {
     return 'Event(id: $id,  description: $description, sportId: $sportId, duration: $duration, schedule: $schedule, location: $location, expertise: $expertise, remaining: $remaining, organizerType: $organizerType, status: $status, participants: $participants, userOwner: $userOwner, clubOwner: $clubOwner, createdAt: $createdAt, updatedAt: $updatedAt)';
   }
 }
+

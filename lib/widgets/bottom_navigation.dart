@@ -6,6 +6,7 @@ import 'package:sportsmatch_plus/screens/my_events_screen.dart';
 import 'package:sportsmatch_plus/screens/profile_screen.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
+/// Bottom navigation bar for main app sections.
 class AppBottomNavigation extends StatelessWidget {
   final int currentIndex;
   final Function(int)? onTap;
@@ -16,6 +17,7 @@ class AppBottomNavigation extends StatelessWidget {
     this.onTap,
   });
 
+  /// Handles item taps: calls [onTap] if provided or navigates via GoRouter.
   void _handleNavigation(BuildContext context, int index) {
     if (onTap != null) {
       onTap!(index);
@@ -43,6 +45,7 @@ class AppBottomNavigation extends StatelessWidget {
     }
   }
 
+  /// Builds a [BottomNavigationBar] with three fixed destinations.
   @override
   Widget build(BuildContext context) {
     return BottomNavigationBar(

@@ -2,6 +2,7 @@
 import 'package:sportsmatch_plus/constants/reservation_status.dart';
 import 'package:sportsmatch_plus/models/payment_info.dart';
 
+/// Reservation aggregate for an event and field, including slots and payment.
 class Reservation {
   final String id;
   final String eventId;
@@ -12,6 +13,7 @@ class Reservation {
   final ReservedField? field;
   final PaymentInfo? payment;
 
+  /// Creates a [Reservation] instance.
   Reservation({
     required this.id,
     required this.eventId,
@@ -23,6 +25,7 @@ class Reservation {
     this.payment,
   });
 
+  /// Creates a [Reservation] from JSON. Tolerates simple type variations.
   factory Reservation.fromJson(Map<String, dynamic> json) {
     try {
       final id = json['id']?.toString();
@@ -78,6 +81,7 @@ class Reservation {
     }
   }
 
+  /// Serializes this reservation to a JSON map.
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -92,12 +96,14 @@ class Reservation {
   }
 }
 
+/// Reserved time slot details for a reservation day.
 class ReservedTimeSlot {
   final String id;
   final String startTime;
   final String endTime;
   final String date;
 
+  /// Creates a [ReservedTimeSlot] instance.
   ReservedTimeSlot({
     required this.id,
     required this.startTime,
@@ -105,6 +111,7 @@ class ReservedTimeSlot {
     required this.date,
   });
 
+  /// Creates a [ReservedTimeSlot] from JSON.
   factory ReservedTimeSlot.fromJson(Map<String, dynamic> json) {
     try {
       final id = json['id']?.toString();
@@ -122,6 +129,7 @@ class ReservedTimeSlot {
     }
   }
 
+  /// Serializes the slot to JSON.
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -132,6 +140,7 @@ class ReservedTimeSlot {
   }
 }
 
+/// Minimal field information embedded in a reservation payload.
 class ReservedField {
   final String name;
   final String clubId;
@@ -139,6 +148,7 @@ class ReservedField {
   final String description;
   final String address;
 
+  /// Creates a [ReservedField] instance.
   ReservedField({
     required this.name,
     required this.clubId,
@@ -147,6 +157,7 @@ class ReservedField {
     required this.address,
   });
 
+  /// Creates a [ReservedField] from JSON.
   factory ReservedField.fromJson(Map<String, dynamic> json) {
     try {
       final name = json['name']?.toString();
@@ -167,6 +178,7 @@ class ReservedField {
     }
   }
 
+  /// Serializes embedded field info to JSON.
   Map<String, dynamic> toJson() {
     return {
       'name': name,

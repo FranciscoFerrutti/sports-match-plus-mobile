@@ -4,6 +4,7 @@ import 'package:sportsmatch_plus/models/sport.dart';
 import 'package:sportsmatch_plus/providers/sport_provider.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
+/// Chip-based multi-select for available [Sport] items from [SportProvider].
 class SportsSelector extends StatelessWidget {
   final List<Sport> selectedSports;
   final ValueChanged<List<Sport>> onSelectionChanged;
@@ -14,6 +15,7 @@ class SportsSelector extends StatelessWidget {
     required this.onSelectionChanged,
   });
 
+  /// Renders a label and a list of [ChoiceChip]s with toggle behavior.
   @override
   Widget build(BuildContext context) {
     final availableSports = context.watch<SportProvider>().sports;

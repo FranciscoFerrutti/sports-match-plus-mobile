@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:sportsmatch_plus/models/sport.dart';
 import 'package:sportsmatch_plus/services/sport_service.dart';
 
+/// Loads available sports and exposes loading/error state.
 class SportProvider with ChangeNotifier {
   final SportService _sportService;
 
@@ -16,6 +17,7 @@ class SportProvider with ChangeNotifier {
   String? get errorMessage => _errorMessage;
   List<Sport> get sports => _sports;
 
+  /// Loads sports from the backend and updates [sports].
   Future<void> loadSports() async {
     _isLoading = true;
     _errorMessage = null;

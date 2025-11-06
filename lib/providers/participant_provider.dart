@@ -5,6 +5,9 @@ import 'package:sportsmatch_plus/constants/user_status.dart';
 import 'package:sportsmatch_plus/models/participant.dart';
 import 'package:sportsmatch_plus/services/participant_service.dart';
 
+/// Manages participants for an event, including loading, joining,
+/// accepting, quitting and status helpers. Wraps [ParticipantService]
+/// and exposes reactive state via [ChangeNotifier].
 class ParticipantProvider with ChangeNotifier {
   final ParticipantService _participantService;
   final Logger _logger = Logger('ParticipantProvider');
@@ -35,13 +38,15 @@ class ParticipantProvider with ChangeNotifier {
   int get pendingCount => pendingParticipants.length;
   int get acceptedCount => acceptedParticipants.length;
 
+  /// Marks provider as disposed and calls super.dispose().
   @override
   void dispose() {
     _isDisposed = true;
     super.dispose();
   }
 
-  /// Load participants for an event
+  /// Loads participants for an event.
+  /// Optionally filter by [status]. Notifies listeners on updates.
   Future<void> loadParticipants(
       String eventId, {
         EventStatus? status,
@@ -74,8 +79,8 @@ class ParticipantProvider with ChangeNotifier {
     }
   }
 
-  /// Optimistically add or update a participant locally
-  /// Useful to immediately reflect UI state after a successful API call
+  /// Optimistically add or update a participant locally.
+  /// Useful to immediately reflect UI state after a successful API call.
   void upsertLocalParticipant({
     required String eventId,
     required String userId,
@@ -141,7 +146,7 @@ class ParticipantProvider with ChangeNotifier {
     }
   }
 
-  /// Optimistically remove a participant locally (e.g., after quit)
+  /// Optimistically removes a participant locally (e.g., after quit).
   void removeLocalParticipant({
     required String userId,
   }) {
@@ -155,7 +160,7 @@ class ParticipantProvider with ChangeNotifier {
     }
   }
 
-  /// Join an event as a participant
+  /// Joins an event as a participant.
   Future<bool> joinEvent(String eventId, String userId) async {
     _isLoading = true;
     _errorMessage = null;
@@ -186,7 +191,7 @@ class ParticipantProvider with ChangeNotifier {
     }
   }
 
-  /// Accept a participant request (owner action)
+  /// Accepts a participant request (owner action).
   Future<bool> acceptParticipant(String eventId, String userId) async {
     _isLoading = true;
     _errorMessage = null;
@@ -234,7 +239,7 @@ class ParticipantProvider with ChangeNotifier {
     }
   }
 
-  /// Quit/leave an event (participant action)
+  /// Quits/leaves an event (participant action).
   Future<bool> quitEvent(String eventId, String userId) async {
     _isLoading = true;
     _errorMessage = null;
@@ -260,7 +265,7 @@ class ParticipantProvider with ChangeNotifier {
     }
   }
 
-  /// Remove a participant as owner (owner action)
+  /// Removes a participant as owner (owner action).
   Future<bool> removeParticipant(String eventId, String userId) async {
     _isLoading = true;
     _errorMessage = null;
@@ -287,7 +292,7 @@ class ParticipantProvider with ChangeNotifier {
     }
   }
 
-  /// Clear participants list
+  /// Clears participants list and resets loaded flag.
   void clearParticipants() {
     _participants = [];
     _errorMessage = null;
@@ -295,8 +300,8 @@ class ParticipantProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  /// Get user's participation status for an event
-  /// Returns UserStatus based on whether user is participating and their status
+  /// Gets user's participation status for an event.
+  /// Returns [UserStatus] based on whether the user participates and their status.
   UserStatus getUserStatus(String userId) {
     try {
       final participant = _participants.firstWhere(
@@ -314,8 +319,8 @@ class ParticipantProvider with ChangeNotifier {
     }
   }
 
-  /// Get user's participation status (boolean version for backward compatibility)
-  /// Returns: null if not participating, false if pending, true if accepted
+  /// Gets user's participation status (boolean version for backward compatibility).
+  /// Returns: null if not participating, false if pending, true if accepted.
   bool? getUserParticipationStatus(String userId) {
     try {
       final participant = _participants.firstWhere(
@@ -327,12 +332,12 @@ class ParticipantProvider with ChangeNotifier {
     }
   }
 
-  /// Check if user is participating (either pending or accepted)
+  /// Checks if the user is participating (either pending or accepted).
   bool isUserParticipating(String userId) {
     return _participants.any((p) => p.userId.toString() == userId);
   }
 
-  /// Check if user is accepted participant
+  /// Checks if the user is an accepted participant.
   bool isUserAccepted(String userId) {
     try {
       final status = getUserParticipationStatus(userId);
@@ -342,7 +347,7 @@ class ParticipantProvider with ChangeNotifier {
     }
   }
 
-  /// Check if user has pending participation
+  /// Checks if the user has a pending participation.
   bool isUserPending(String userId) {
     try {
       final status = getUserParticipationStatus(userId);

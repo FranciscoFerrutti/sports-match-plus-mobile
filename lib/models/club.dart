@@ -2,6 +2,7 @@ import 'club_location.dart';
 import 'field.dart';
 import 'event.dart';
 
+/// Sports club entity with optional embedded location, fields and events.
 class Club {
   final int id;
   final String name;
@@ -15,6 +16,7 @@ class Club {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Creates a [Club] instance.
   Club({
     required this.id,
     required this.name,
@@ -29,6 +31,8 @@ class Club {
     required this.updatedAt,
   });
 
+  /// Creates a [Club] from JSON. Accepts either a structured `location` or
+  /// a plain `location` string with optional `address`.
   factory Club.fromJson(Map<String, dynamic> json) {
     // Handle location dynamically - can be either ClubLocation object or simple strings
     ClubLocation? location;
@@ -71,6 +75,7 @@ class Club {
     );
   }
 
+  /// Serializes this club to a JSON map including nested relations.
   Map<String, dynamic> toJson() {
     return {
       'id': id,

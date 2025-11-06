@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:sportsmatch_plus/providers/user_provider.dart';
 import 'package:sportsmatch_plus/theme/app_colors.dart';
 
+/// Modal dialog that lets the owner rate a participant from 1–5.
 class RatingModal extends StatefulWidget {
   final String participantName;
   final String participantId;
@@ -26,6 +27,7 @@ class RatingModal extends StatefulWidget {
 class _RatingModalState extends State<RatingModal> {
   int _selectedRating = 3;
 
+  /// Sends the selected rating through [UserProvider] and notifies the caller.
   Future<void> _submitRating() async {
     final userProvider = context.read<UserProvider>();
     final success = await userProvider.rateUser(
@@ -50,6 +52,7 @@ class _RatingModalState extends State<RatingModal> {
     }
   }
 
+  /// Builds the dialog with selectable rating chips and action buttons.
   @override
   Widget build(BuildContext context) {
     return Dialog(
@@ -147,6 +150,7 @@ class _RatingModalState extends State<RatingModal> {
     );
   }
 
+  /// Returns a label for a given rating value.
   String _getRatingLabel(int rating) {
     switch (rating) {
       case 1:

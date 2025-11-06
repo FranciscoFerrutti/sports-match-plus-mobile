@@ -1,3 +1,4 @@
+/// Availability slot for a court/field on a given date.
 class CourtAvailability {
   final int id;
   final int fieldId;
@@ -9,10 +10,11 @@ class CourtAvailability {
   final String createdAt;
   final String updatedAt;
 
+  /// Creates a [CourtAvailability] instance.
   CourtAvailability({
     required this.id,
     required this.fieldId,
-    this.reservationId, // 🔧 Opcional
+    this.reservationId, //  Opcional
     required this.availabilityDate,
     required this.startTime,
     required this.endTime,
@@ -21,6 +23,7 @@ class CourtAvailability {
     required this.updatedAt,
   });
 
+  /// Creates a [CourtAvailability] from JSON (camelCase or snake_case).
   factory CourtAvailability.fromJson(Map<String, dynamic> json) {
     // tolerate snake_case and camelCase API responses
     final dynamic reservationDyn = json['reservation_id'] ?? json['reservationId'];
@@ -38,12 +41,13 @@ class CourtAvailability {
     );
   }
 
-  // 🔧 Helper para saber si está disponible
+  /// Returns true if the slot is marked as available.
   bool get isAvailable => slotStatus.toLowerCase() == 'available';
 
-  // 🔧 Helper para saber si está reservado
+  /// Returns true if there is a reservation associated to the slot.
   bool get isReserved => reservationId != null;
 
+  /// Serializes the availability to JSON.
   Map<String, dynamic> toJson() {
     return {
       'id': id,

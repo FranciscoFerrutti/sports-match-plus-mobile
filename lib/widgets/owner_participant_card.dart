@@ -5,8 +5,10 @@ import 'package:sportsmatch_plus/theme/app_colors.dart';
 import 'package:sportsmatch_plus/widgets/rating_modal.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const String DEFAULT_PROFILE_URL = "https://new-sportsmatch-user-pictures.s3.us-east-1.amazonaws.com/avatars/default-profile.png";
+const String DEFAULT_PROFILE_URL = "https://new-sportsmatch-user-pictures-2025.s3.us-east-1.amazonaws.com/avatars/default-profile.png";
 
+/// Card to display a participant with owner actions: accept/remove, contact,
+/// and rate after the event is finalized.
 class OwnerParticipantCard extends StatefulWidget {
   final Participant participant;
   final String eventId;
@@ -60,6 +62,7 @@ class _OwnerParticipantCardState extends State<OwnerParticipantCard> {
     }
   }
 
+  /// Loads user image URL if present in participant.
   Future<void> _loadUserImage() async {
     // Use participant's imageUrl if available
     if (widget.participant.imageUrl != null && widget.participant.imageUrl!.isNotEmpty) {
@@ -69,6 +72,7 @@ class _OwnerParticipantCardState extends State<OwnerParticipantCard> {
     }
   }
 
+  /// Accepts a participant via callback and optionally refetches.
   Future<void> _handleAcceptUser() async {
     if (widget.onAccept != null) {
       widget.onAccept!();
@@ -81,6 +85,7 @@ class _OwnerParticipantCardState extends State<OwnerParticipantCard> {
     }
   }
 
+  /// Opens rating dialog and triggers refetch on submit.
   void _showRatingModal() {
     showDialog(
       context: context,
@@ -101,6 +106,7 @@ class _OwnerParticipantCardState extends State<OwnerParticipantCard> {
     );
   }
 
+  /// Launches WhatsApp for the participant's phone if available.
   Future<void> _sendMessage() async {
     final phoneNumber = widget.participant.phoneNumber;
     if (phoneNumber != null && phoneNumber.isNotEmpty) {
@@ -123,6 +129,7 @@ class _OwnerParticipantCardState extends State<OwnerParticipantCard> {
     }
   }
 
+  /// Chooses the appropriate trailing button depending on event/rating state.
   Widget _renderButton() {
     // If event is not finalized, show phone button
     if (widget.eventStatus != EventStatus.FINALIZED.value) {
@@ -172,6 +179,7 @@ class _OwnerParticipantCardState extends State<OwnerParticipantCard> {
     );
   }
 
+  /// Builds the participant row with avatar, name, rating and actions.
   @override
   Widget build(BuildContext context) {
     final participant = widget.participant;

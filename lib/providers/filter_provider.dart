@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+/// Holds UI-selected filters for event/field searches and notifies listeners
+/// when they change.
 class FilterProvider with ChangeNotifier {
   String? _location;
   String? _level;
@@ -7,6 +9,7 @@ class FilterProvider with ChangeNotifier {
   String? _timeSlot;
   bool _showOnlyClubs = false;
 
+  /// Clears all selected filters and notifies listeners.
   void clear() {
     _location = null;
     _level = null;
@@ -16,6 +19,7 @@ class FilterProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  /// Returns a snapshot of the currently selected filters as a Map.
   Map<String, dynamic> get selectedFilters => {
     'location': _location,
     'level': _level,
@@ -24,6 +28,8 @@ class FilterProvider with ChangeNotifier {
     'showOnlyClubs': _showOnlyClubs,
   };
 
+  /// Updates one or more filters. Only non-null params are applied.
+  /// Notifies listeners after changes.
   void updateFilters({
     String? location,
     String? level,

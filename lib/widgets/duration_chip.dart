@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+/// Selectable chip showing a duration value in minutes.
 class DurationChip extends StatelessWidget {
   final int duration;
   final bool isSelected;
@@ -12,6 +13,7 @@ class DurationChip extends StatelessWidget {
     required this.onTap,
   });
 
+  /// Builds a pill-shaped chip that toggles selection via [onTap].
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
