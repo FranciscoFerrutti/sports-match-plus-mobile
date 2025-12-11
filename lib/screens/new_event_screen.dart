@@ -107,13 +107,13 @@ class _NewEventScreenState extends State<NewEventScreen> {
   int _expertiseLabelToValue(String label) {
     switch (label.toLowerCase()) {
       case 'principiante':
-        return 0;
-      case 'intermedio':
         return 1;
-      case 'avanzado':
+      case 'intermedio':
         return 2;
-      case 'profesional':
+      case 'avanzado':
         return 3;
+      case 'profesional':
+        return 4;
       default:
         throw Exception('Nivel de experiencia desconocido: $label');
     }
