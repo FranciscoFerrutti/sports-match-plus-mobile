@@ -56,3 +56,9 @@ cd sportsmatch-mobile-flutter
 ### 2. Instalar las dependencias
 
 `flutter pub get`
+
+### 3. Definir variables de entorno
+En la raíz del proyecto crear un archivo `.env` que contenga:
+```text
+API_URL=<backend_url>
+```
